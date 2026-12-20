@@ -1,0 +1,2428 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wealthy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            obsidian: '#0a0d14',
+            surface: '#111622',
+            card: '#131826',
+            borderDark: '#1e2538'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0a0d14;
+      color: #e5e7eb;
+      padding-bottom: 92px;
+      overflow-x: hidden;
+    }
+    .glass {
+      background: rgba(17, 22, 34, 0.92);
+      backdrop-filter: blur(14px);
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .bnav-active {
+      color: #34d399;
+    }
+    .bnav-active .bnav-pill {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .ticker-wrap {
+      overflow: hidden;
+      white-space: nowrap;
+      position: relative;
+    }
+    .ticker-track {
+      display: inline-flex;
+      gap: 2.5rem;
+      animation: marquee 28s linear infinite;
+    }
+    .ticker-wrap:hover .ticker-track {
+      animation-play-state: paused;
+    }
+    @keyframes marquee {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <!--
+    Seeded Super Admin Credentials (Prototype Reference):
+    Phone: 0911000000
+    Password: Admin123!
+    Staff Code: WEALTHY-ROOT
+    Access: 5 clicks on "Wealthy" brand mark on Auth Gate, ?admin=1, or ?admin_invite=TOKEN
+  -->
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-20 right-4 z-[150] flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- ==================== FULL-SCREEN AUTH GATE ==================== -->
+  <div id="auth-gate" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-obsidian via-surface to-indigo-950/30">
+    <div class="w-full max-w-md bg-card border border-borderDark rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5 fade-in">
+      <!-- Brand: Strictly "Wealthy" with NO subtitle -->
+      <div class="flex items-center gap-3 select-none" onclick="handleGateBrandClick()">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 via-indigo-500 to-amber-500 flex items-center justify-center shadow-lg cursor-pointer">
+          <span class="text-white font-black text-xl">W</span>
+        </div>
+        <h1 class="text-2xl font-black text-white tracking-tight cursor-pointer">Wealthy</h1>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div id="gate-mode-switcher" class="grid grid-cols-2 bg-obsidian p-1 rounded-xl border border-borderDark text-xs font-bold">
+        <button id="gate-tab-login" type="button" onclick="setGateMode('login')" class="py-2.5 rounded-lg bg-amber-500 text-gray-950 transition-colors">Sign In</button>
+        <button id="gate-tab-register" type="button" onclick="setGateMode('register')" class="py-2.5 rounded-lg text-gray-400 transition-colors">Create Account</button>
+      </div>
+
+      <!-- Discreet Staff / Admin Panel (Hidden until 5 brand clicks, ?admin=1, or ?admin_invite=TOKEN) -->
+      <div id="gate-staff-panel" class="hidden bg-obsidian/90 border border-amber-500/40 rounded-2xl p-4 space-y-3 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] uppercase tracking-widest font-black text-amber-400">Staff / Admin Access</div>
+            <div id="gate-staff-invite-banner" class="text-[11px] text-gray-400 mt-0.5">First-time bootstrap active. No invite link required yet.</div>
+          </div>
+          <button type="button" onclick="hideStaffPanel()" class="text-gray-400 hover:text-white font-bold px-2 py-1 rounded-lg bg-card border border-borderDark">✕</button>
+        </div>
+
+        <div class="grid grid-cols-2 bg-card p-1 rounded-xl border border-borderDark font-bold">
+          <button id="staff-tab-login" type="button" onclick="setStaffGateMode('login')" class="py-2 rounded-lg text-gray-400 transition-colors">Admin Login</button>
+          <button id="staff-tab-create" type="button" onclick="setStaffGateMode('create')" class="py-2 rounded-lg bg-emerald-600 text-white transition-colors">Create Admin Account</button>
+        </div>
+
+        <!-- Admin Login Form -->
+        <div id="staff-form-login" class="hidden space-y-2.5">
+          <div>
+            <label class="text-gray-300 font-semibold">Admin / Manager Phone</label>
+            <input id="staff-login-phone" type="tel" maxlength="10" placeholder="09xxxxxxxx" class="w-full mt-1 bg-card border border-gray-700 rounded-xl px-3 py-2 text-white font-mono focus:border-amber-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="text-gray-300 font-semibold">Password</label>
+            <div class="relative mt-1">
+              <input id="staff-login-pass" type="password" placeholder="Enter password" class="w-full bg-card border border-gray-700 rounded-xl px-3 py-2 pr-10 text-white focus:border-amber-500 focus:outline-none" />
+              <button type="button" onclick="togglePasswordVisibility('staff-login-pass', this)" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-white transition-colors">
+                <svg class="w-4 h-4 eye-open" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                <svg class="w-4 h-4 eye-closed hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="text-amber-300 font-semibold">Staff / Manager Code (Optional)</label>
+            <input id="staff-login-code" type="text" placeholder="WEALTHY-ROOT or MGR-XXXX" class="w-full mt-1 bg-card border border-amber-500/40 rounded-xl px-3 py-2 text-amber-200 font-mono uppercase focus:outline-none" />
+          </div>
+          <div id="staff-login-error" class="hidden text-rose-400 font-semibold bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2"></div>
+          <button type="button" onclick="staffLogin()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-gray-950 font-black transition-colors">
+            Admin Sign In
+          </button>
+        </div>
+
+        <!-- Create Admin Account Form (One-Time Bootstrap Lock) -->
+        <div id="staff-form-create" class="space-y-2.5">
+          <div id="staff-create-gate-msg" class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-semibold">
+            First-time bootstrap active. Once one admin registers and logs in, direct creation will lock.
+          </div>
+          <div id="staff-create-fields" class="space-y-2.5">
+            <div id="staff-invite-token-wrap" class="hidden">
+              <label class="text-gray-300 font-semibold">Single-Use Invite Token</label>
+              <input id="staff-create-token" readonly class="w-full mt-1 bg-card border border-emerald-500/40 rounded-xl px-3 py-2 text-emerald-300 font-mono" />
+            </div>
+            <div>
+              <label class="text-gray-300 font-semibold">Full Name</label>
+              <input id="staff-create-name" placeholder="e.g., Abebe Bikila" class="w-full mt-1 bg-card border border-gray-700 rounded-xl px-3 py-2 text-white focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-gray-300 font-semibold">Staff Role</label>
+              <select id="staff-create-role" class="w-full mt-1 bg-card border border-gray-700 rounded-xl px-3 py-2 text-white focus:border-emerald-500 focus:outline-none">
+                <option value="admin">Admin (Full Console)</option>
+                <option value="manager">Manager (Operations Console)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-gray-300 font-semibold">Phone Number (09xxxxxxxx, 10 digits)</label>
+              <input id="staff-create-phone" type="tel" maxlength="10" placeholder="0911223344" class="w-full mt-1 bg-card border border-gray-700 rounded-xl px-3 py-2 text-white font-mono focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-gray-300 font-semibold">Password</label>
+              <div class="relative mt-1">
+                <input id="staff-create-pass" type="password" placeholder="Create strong password" class="w-full bg-card border border-gray-700 rounded-xl px-3 py-2 pr-10 text-white focus:border-emerald-500 focus:outline-none" />
+                <button type="button" onclick="togglePasswordVisibility('staff-create-pass', this)" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-white transition-colors">
+                  <svg class="w-4 h-4 eye-open" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                  <svg class="w-4 h-4 eye-closed hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+                </button>
+              </div>
+            </div>
+            <div>
+              <label class="text-gray-300 font-semibold">Confirm Password</label>
+              <div class="relative mt-1">
+                <input id="staff-create-pass-confirm" type="password" placeholder="Re-enter password" class="w-full bg-card border border-gray-700 rounded-xl px-3 py-2 pr-10 text-white focus:border-emerald-500 focus:outline-none" />
+                <button type="button" onclick="togglePasswordVisibility('staff-create-pass-confirm', this)" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-white transition-colors">
+                  <svg class="w-4 h-4 eye-open" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                  <svg class="w-4 h-4 eye-closed hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+                </button>
+              </div>
+            </div>
+            <button id="staff-create-submit-btn" type="button" onclick="registerAdminFromInvite()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black transition-colors">
+              Create Admin Account
+            </button>
+          </div>
+          <div id="staff-create-error" class="hidden text-rose-400 font-semibold bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2"></div>
+        </div>
+      </div>
+
+      <!-- User Sign In Form -->
+      <div id="gate-form-login" class="space-y-3 text-xs">
+        <div>
+          <label class="text-gray-300 font-semibold">Phone Number (09xxxxxxxx)</label>
+          <input id="gate-login-phone" type="tel" maxlength="10" placeholder="0912345678" class="w-full mt-1 bg-obsidian border border-gray-700 rounded-xl px-3.5 py-2.5 text-white font-mono focus:border-emerald-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="text-gray-300 font-semibold">Password</label>
+          <div class="relative mt-1">
+            <input id="gate-login-pass" type="password" placeholder="Enter your password" class="w-full bg-obsidian border border-gray-700 rounded-xl px-3.5 py-2.5 pr-10 text-white focus:border-emerald-500 focus:outline-none" />
+            <button type="button" onclick="togglePasswordVisibility('gate-login-pass', this)" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-white transition-colors">
+              <svg class="w-4 h-4 eye-open" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+              <svg class="w-4 h-4 eye-closed hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="gate-login-error" class="hidden text-rose-400 font-semibold bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2"></div>
+        <button type="button" onclick="gateSignIn()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-gray-950 font-black text-sm transition-colors">
+          Sign In
+        </button>
+      </div>
+
+      <!-- User Create Account Form -->
+      <div id="gate-form-register" class="hidden space-y-3 text-xs">
+        <div>
+          <label class="text-gray-300 font-semibold">Full Name</label>
+          <input id="gate-reg-name" placeholder="Your full name" class="w-full mt-1 bg-obsidian border border-gray-700 rounded-xl px-3.5 py-2.5 text-white focus:border-emerald-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="text-gray-300 font-semibold">Phone Number (09xxxxxxxx, 10 digits)</label>
+          <input id="gate-reg-phone" type="tel" maxlength="10" oninput="validateRegPhoneInline()" placeholder="0912345678" class="w-full mt-1 bg-obsidian border border-gray-700 rounded-xl px-3.5 py-2.5 text-white font-mono focus:border-emerald-500 focus:outline-none" />
+          <div id="gate-reg-phone-err" class="hidden text-rose-400 font-semibold mt-1"></div>
+        </div>
+        <div>
+          <label class="text-gray-300 font-semibold">Password</label>
+          <div class="relative mt-1">
+            <input id="gate-reg-pass" type="password" placeholder="At least 4 characters" class="w-full bg-obsidian border border-gray-700 rounded-xl px-3.5 py-2.5 pr-10 text-white focus:border-emerald-500 focus:outline-none" />
+            <button type="button" onclick="togglePasswordVisibility('gate-reg-pass', this)" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-white transition-colors">
+              <svg class="w-4 h-4 eye-open" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+              <svg class="w-4 h-4 eye-closed hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label class="text-gray-300 font-semibold">Confirm Password</label>
+          <div class="relative mt-1">
+            <input id="gate-reg-pass-confirm" type="password" placeholder="Re-enter your password" class="w-full bg-obsidian border border-gray-700 rounded-xl px-3.5 py-2.5 pr-10 text-white focus:border-emerald-500 focus:outline-none" />
+            <button type="button" onclick="togglePasswordVisibility('gate-reg-pass-confirm', this)" aria-label="Show password" class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-white transition-colors">
+              <svg class="w-4 h-4 eye-open" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+              <svg class="w-4 h-4 eye-closed hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+            </button>
+          </div>
+          <div id="gate-reg-pass-err" class="hidden text-rose-400 font-semibold mt-1"></div>
+        </div>
+        <div>
+          <label class="text-gray-400 font-semibold">Sponsor Referral Code (Optional)</label>
+          <input id="gate-reg-ref" placeholder="e.g., WEALTHY-1234" class="w-full mt-1 bg-obsidian border border-gray-700 rounded-xl px-3.5 py-2.5 text-amber-300 font-mono uppercase focus:border-emerald-500 focus:outline-none" />
+        </div>
+        <div id="gate-reg-error" class="hidden text-rose-400 font-semibold bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2"></div>
+        <button type="button" onclick="gateRegister()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm transition-colors">
+          Create Account
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== AUTHENTICATED APP SHELL ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-40 glass border-b border-borderDark px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 via-indigo-500 to-amber-500 flex items-center justify-center shadow-lg">
+          <span class="text-white font-black text-lg">W</span>
+        </div>
+        <span class="text-lg font-black text-white tracking-tight">Wealthy</span>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Active 15-min Deposit Lock Pill -->
+        <button id="hdr-deposit-session-btn" type="button" onclick="resumeDepositSession()" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs font-bold hover:bg-amber-500/25 transition-colors">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span>Deposit Lock:</span>
+          <span id="hdr-deposit-timer" class="font-mono">15:00</span>
+        </button>
+
+        <!-- Notifications -->
+        <div class="relative">
+          <button type="button" onclick="toggleNotifDropdown()" aria-label="Notifications" class="relative p-2 rounded-xl bg-obsidian hover:bg-surface border border-borderDark text-gray-300 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+            <span id="notif-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400"></span>
+          </button>
+          <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-72 bg-card border border-borderDark rounded-2xl shadow-2xl overflow-hidden z-50">
+            <div class="flex items-center justify-between px-4 py-2.5 border-b border-borderDark text-xs">
+              <strong class="text-white">Notifications</strong>
+              <button type="button" onclick="clearNotifs()" class="text-gray-400 hover:text-white font-semibold">Clear</button>
+            </div>
+            <ul id="notif-list" class="max-h-60 overflow-y-auto divide-y divide-borderDark text-xs"></ul>
+          </div>
+        </div>
+
+        <!-- Account Modal Trigger -->
+        <button type="button" onclick="openAccountModal()" class="flex items-center gap-2 bg-obsidian hover:bg-surface border border-borderDark rounded-xl pl-1.5 pr-3 py-1 transition-colors">
+          <div id="hdr-avatar" class="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-400 to-emerald-500 text-gray-950 font-black text-xs flex items-center justify-center">U</div>
+          <div class="text-left leading-tight hidden sm:block">
+            <div id="hdr-username" class="text-xs font-bold text-white">User</div>
+            <div id="hdr-role-label" class="text-[10px] text-emerald-400 font-semibold uppercase">USER</div>
+          </div>
+        </button>
+
+        <!-- Logout -->
+        <button id="hdr-logout-btn" type="button" onclick="signOut()" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-xs font-bold transition-colors">
+          Logout
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 space-y-6">
+      <!-- USER TAB 1: HOME -->
+      <section id="tab-home" class="app-tab fade-in space-y-5">
+        <!-- Animated Payout Ticker (Home Only) -->
+        <div class="bg-card border border-emerald-500/25 rounded-2xl px-4 py-2.5 flex items-center gap-3 overflow-hidden">
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-[10px] font-black uppercase tracking-wider shrink-0 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+            Live Payouts
+          </span>
+          <div class="ticker-wrap flex-1 text-xs text-gray-200 font-medium">
+            <div id="payout-ticker-track" class="ticker-track"></div>
+          </div>
+        </div>
+
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950/75 via-card to-obsidian border border-emerald-500/20 p-6 sm:p-8">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div class="space-y-2 max-w-xl">
+              <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                Welcome back, <span id="home-greeting-name" class="text-emerald-400">User</span>
+              </h1>
+              <p class="text-sm text-gray-300">
+                Deposit with a 15-minute account lock and receipt upload, activate a VIP tier (500–3,000), and grab 6.6% daily.
+              </p>
+            </div>
+            <div class="bg-obsidian/85 border border-borderDark rounded-2xl p-4 min-w-[250px] space-y-2">
+              <div class="text-[11px] uppercase tracking-wider text-gray-400 font-bold">Weekly Qualification Status</div>
+              <div class="flex items-center justify-between gap-3">
+                <span id="home-qual-badge" class="px-3 py-1 rounded-full text-xs font-black bg-rose-500/15 text-rose-400 border border-rose-500/30">LOCKED</span>
+                <span class="text-[11px] text-gray-500">Payout gate</span>
+              </div>
+              <p id="home-qual-hint" class="text-xs text-gray-400">Complete weekly qualification to unlock withdrawals.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Separate Earning Balances + Total (Ledger-Derived) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div class="bg-card border border-emerald-500/40 rounded-2xl p-5 sm:col-span-2 lg:col-span-1">
+            <div class="text-xs text-emerald-300 font-semibold">Total Balance</div>
+            <div id="kpi-total-balance" class="text-2xl font-black text-emerald-400 mt-1">0.00 ETB</div>
+            <div class="text-[11px] text-gray-400 mt-1">Net combined available</div>
+          </div>
+          <div class="bg-card border border-borderDark rounded-2xl p-5">
+            <div class="text-xs text-gray-400 font-semibold">Daily Grab Earnings</div>
+            <div id="kpi-grab-earnings" class="text-xl font-black text-indigo-400 mt-1">0.00 ETB</div>
+            <div class="text-[11px] text-gray-500 mt-1">Sum of 6.6% daily grabs</div>
+          </div>
+          <div class="bg-card border border-borderDark rounded-2xl p-5">
+            <div class="text-xs text-gray-400 font-semibold">Commission Earnings (L1–L3)</div>
+            <div id="kpi-comm-earnings" class="text-xl font-black text-amber-400 mt-1">0.00 ETB</div>
+            <div class="text-[11px] text-gray-500 mt-1">Commissions minus clawbacks</div>
+          </div>
+          <div class="bg-card border border-borderDark rounded-2xl p-5">
+            <div class="text-xs text-gray-400 font-semibold">Deposited / Principal</div>
+            <div id="kpi-deposit-bal" class="text-xl font-black text-white mt-1">0.00 ETB</div>
+            <div id="kpi-vip-daily" class="text-[11px] text-gray-500 mt-1">Approved deposits − VIP</div>
+          </div>
+          <div class="bg-card border border-borderDark rounded-2xl p-5">
+            <div class="text-xs text-gray-400 font-semibold">Withdrawn (Approved)</div>
+            <div id="kpi-withdrawn-bal" class="text-xl font-black text-rose-400 mt-1">0.00 ETB</div>
+            <div id="kpi-vip-tier" class="text-[11px] text-amber-400 mt-1">Active VIP: None</div>
+          </div>
+        </div>
+
+        <div class="bg-card border border-borderDark rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-white uppercase tracking-wider">Quick Start Flow</h2>
+            <button type="button" onclick="openAccountModal()" class="text-xs font-bold text-indigo-400 hover:underline">KYC, Tickets &amp; Logout</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+            <button type="button" onclick="switchTab('wallet'); openWalletSub('deposit');" class="text-left p-4 rounded-xl bg-obsidian border border-borderDark hover:border-emerald-500/50 transition-colors">
+              <div class="text-emerald-400 font-black">1. Deposit</div>
+              <div class="text-white font-bold mt-1">Lock 15m &amp; Upload Receipt</div>
+              <div class="text-gray-400 mt-0.5">Rotating Telebirr / CBE</div>
+            </button>
+            <button type="button" onclick="switchTab('vip');" class="text-left p-4 rounded-xl bg-obsidian border border-borderDark hover:border-amber-500/50 transition-colors">
+              <div class="text-amber-400 font-black">2. Buy VIP</div>
+              <div class="text-white font-bold mt-1">500 • 1,500 • 2,000 • 3,000</div>
+              <div class="text-gray-400 mt-0.5">After deposit approval</div>
+            </button>
+            <button type="button" onclick="switchTab('tasks');" class="text-left p-4 rounded-xl bg-obsidian border border-borderDark hover:border-indigo-500/50 transition-colors">
+              <div class="text-indigo-400 font-black">3. Daily Grab</div>
+              <div class="text-white font-bold mt-1">6.6% Every 24 Hours</div>
+              <div class="text-gray-400 mt-0.5">Live cooldown timer</div>
+            </button>
+            <button type="button" onclick="switchTab('wallet'); openWalletSub('withdraw');" class="text-left p-4 rounded-xl bg-obsidian border border-borderDark hover:border-amber-500/50 transition-colors">
+              <div class="text-amber-400 font-black">4. Bind &amp; Withdraw</div>
+              <div class="text-white font-bold mt-1">Min 100 ETB</div>
+              <div class="text-gray-400 mt-0.5">Locked account required</div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- USER TAB 2: TASKS -->
+      <section id="tab-tasks" class="app-tab hidden fade-in space-y-6">
+        <div class="bg-card border border-borderDark rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div class="space-y-2">
+            <span class="px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-300 text-xs font-bold">Daily Task Engine</span>
+            <h2 class="text-2xl font-black text-white">Simple Grab — 6.6% Every 24 Hours</h2>
+            <p class="text-sm text-gray-400 max-w-xl">
+              Activate a VIP tier, then grab 6.6% of your active investment once every 24 hours directly into your withdrawable wallet.
+            </p>
+            <div class="flex flex-wrap gap-3 pt-2 text-xs">
+              <div class="bg-obsidian border border-borderDark rounded-xl px-4 py-2.5">
+                <span class="text-gray-400">Active VIP:</span>
+                <strong id="task-vip-label" class="text-amber-400 ml-1">None</strong>
+              </div>
+              <div class="bg-obsidian border border-borderDark rounded-xl px-4 py-2.5">
+                <span class="text-gray-400">Expected Grab (6.6%):</span>
+                <strong id="task-reward-label" class="text-emerald-400 ml-1">0.00 ETB</strong>
+              </div>
+              <div class="bg-obsidian border border-borderDark rounded-xl px-4 py-2.5">
+                <span class="text-gray-400">Cooldown:</span>
+                <strong id="task-timer-label" class="text-white font-mono ml-1">NO VIP</strong>
+              </div>
+            </div>
+          </div>
+
+          <button id="grab-btn" type="button" onclick="performDailyGrab()" class="px-7 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 disabled:opacity-45 disabled:cursor-not-allowed text-gray-950 font-black text-sm shadow-xl transition-all shrink-0">
+            Grab Daily Reward (6.6%)
+          </button>
+        </div>
+
+        <div class="bg-card border border-borderDark rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm font-bold text-white">Task Grab History</h3>
+          <div id="task-history-list" class="divide-y divide-borderDark text-xs"></div>
+        </div>
+      </section>
+
+      <!-- USER TAB 3: VIP -->
+      <section id="tab-vip" class="app-tab hidden fade-in space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-black text-white">VIP Investment Tiers</h2>
+            <p class="text-xs text-gray-400 mt-1">Purchase using approved Deposit Balance. Tiers: 500, 1,500, 2,000, and 3,000 ETB.</p>
+          </div>
+          <div class="bg-card border border-borderDark rounded-xl px-4 py-2.5 text-xs">
+            Deposit Balance: <strong id="vip-dep-bal" class="text-emerald-400 font-mono">0.00 ETB</strong>
+          </div>
+        </div>
+        <div id="vip-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      </section>
+
+      <!-- USER TAB 4: TEAM -->
+      <section id="tab-team" class="app-tab hidden fade-in space-y-6">
+        <div class="bg-card border border-borderDark rounded-2xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+          <div class="space-y-2 flex-1 w-full">
+            <h2 class="text-xl font-black text-white">Genealogy Tree (Levels 1–3)</h2>
+            <p class="text-xs text-gray-400">
+              Share your referral link. Commissions: <strong id="team-rates-label" class="text-emerald-400">L1 10% • L2 5% • L3 2%</strong>
+            </p>
+            <div class="flex gap-2 pt-1 max-w-lg">
+              <input id="team-ref-link" readonly value="" class="flex-1 bg-obsidian border border-gray-700 rounded-xl px-3.5 py-2.5 text-xs font-mono text-gray-200" />
+              <button type="button" onclick="copyText('team-ref-link', 'Referral link copied!')" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-gray-950 font-bold text-xs shrink-0">Copy</button>
+            </div>
+          </div>
+          <div class="bg-obsidian border border-borderDark rounded-2xl p-3 flex flex-col items-center shrink-0">
+            <svg width="84" height="84" viewBox="0 0 88 88" class="rounded-lg bg-white p-1.5">
+              <rect x="4" y="4" width="24" height="24" fill="#0a0d14"/><rect x="9" y="9" width="14" height="14" fill="#fff"/><rect x="13" y="13" width="6" height="6" fill="#0a0d14"/>
+              <rect x="60" y="4" width="24" height="24" fill="#0a0d14"/><rect x="65" y="9" width="14" height="14" fill="#fff"/><rect x="69" y="13" width="6" height="6" fill="#0a0d14"/>
+              <rect x="4" y="60" width="24" height="24" fill="#0a0d14"/><rect x="9" y="65" width="14" height="14" fill="#fff"/><rect x="13" y="69" width="6" height="6" fill="#0a0d14"/>
+              <rect x="34" y="10" width="8" height="8" fill="#0a0d14"/><rect x="46" y="22" width="8" height="8" fill="#0a0d14"/>
+              <rect x="34" y="34" width="20" height="20" fill="#10b981"/><rect x="62" y="42" width="10" height="10" fill="#0a0d14"/>
+              <rect x="36" y="66" width="12" height="12" fill="#0a0d14"/><rect x="60" y="64" width="18" height="18" fill="#0a0d14"/>
+            </svg>
+            <span class="text-[10px] text-gray-400 font-mono mt-1">QR Invite</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="team-tree-columns"></div>
+      </section>
+
+      <!-- USER TAB 5: WALLET -->
+      <section id="tab-wallet" class="app-tab hidden fade-in space-y-6">
+        <!-- Separate Wallet Balance Breakdown -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="bg-card border border-emerald-500/40 rounded-2xl p-4 col-span-2 lg:col-span-1">
+            <div class="text-[11px] text-emerald-300 font-semibold">Total Balance</div>
+            <div id="wallet-total-balance" class="text-lg font-black text-emerald-400 font-mono mt-0.5">0.00 ETB</div>
+          </div>
+          <div class="bg-card border border-borderDark rounded-2xl p-4">
+            <div class="text-[11px] text-gray-400 font-semibold">Daily Grab</div>
+            <div id="wallet-grab-earnings" class="text-base font-black text-indigo-400 font-mono mt-0.5">0.00 ETB</div>
+          </div>
+          <div class="bg-card border border-borderDark rounded-2xl p-4">
+            <div class="text-[11px] text-gray-400 font-semibold">Commission (L1–L3)</div>
+            <div id="wallet-comm-earnings" class="text-base font-black text-amber-400 font-mono mt-0.5">0.00 ETB</div>
+          </div>
+          <div class="bg-card border border-borderDark rounded-2xl p-4">
+            <div class="text-[11px] text-gray-400 font-semibold">Principal</div>
+            <div id="wallet-deposit-bal" class="text-base font-black text-white font-mono mt-0.5">0.00 ETB</div>
+          </div>
+          <div class="bg-card border border-borderDark rounded-2xl p-4">
+            <div class="text-[11px] text-gray-400 font-semibold">Withdrawn</div>
+            <div id="wallet-withdrawn-bal" class="text-base font-black text-rose-400 font-mono mt-0.5">0.00 ETB</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 bg-card border border-borderDark p-1.5 rounded-2xl w-fit text-xs font-bold">
+          <button id="wsub-btn-deposit" type="button" onclick="openWalletSub('deposit')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white">Deposit (15m Lock)</button>
+          <button id="wsub-btn-withdraw" type="button" onclick="openWalletSub('withdraw')" class="px-4 py-2 rounded-xl text-gray-400 hover:text-white">Withdraw (Min 100)</button>
+          <button id="wsub-btn-ledger" type="button" onclick="openWalletSub('ledger')" class="px-4 py-2 rounded-xl text-gray-400 hover:text-white">Immutable Ledger</button>
+        </div>
+
+        <!-- Deposit Sub-View -->
+        <div id="wsub-deposit" class="bg-card border border-borderDark rounded-2xl p-6 space-y-5 max-w-2xl">
+          <div>
+            <h3 class="text-lg font-black text-white">Deposit Funds &amp; Upload Receipt</h3>
+            <p class="text-xs text-gray-400 mt-0.5">Choose amount (&ge; 100) and channel, click <strong class="text-emerald-400">Copy &amp; Lock 15m</strong>, then upload your receipt to submit.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label class="text-gray-400 font-semibold">Amount (ETB, Min 100)</label>
+              <input id="dep-amount" type="number" min="100" oninput="validateDepositForm()" placeholder="e.g., 500" class="w-full mt-1 bg-obsidian border border-gray-700 rounded-xl px-3.5 py-2.5 text-white font-mono" />
+            </div>
+            <div>
+              <label class="text-gray-400 font-semibold">Payment Channel</label>
+              <div class="grid grid-cols-2 gap-2 mt-1">
+                <button id="pm-telebirr" type="button" onclick="selectPaymentMethod('Telebirr')" class="p-2.5 rounded-xl border border-gray-700 bg-obsidian text-xs font-bold text-gray-300">Telebirr</button>
+                <button id="pm-cbe" type="button" onclick="selectPaymentMethod('CBE')" class="p-2.5 rounded-xl border border-gray-700 bg-obsidian text-xs font-bold text-gray-300">CBE</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="dep-account-box" class="hidden bg-obsidian border border-emerald-500/30 rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] uppercase tracking-wider font-bold text-emerald-400">Assigned Receiver Account (15-Min Lock)</span>
+              <span id="dep-session-countdown" class="font-mono text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">15:00</span>
+            </div>
+            <div id="dep-acct-name" class="text-sm font-black text-white">-</div>
+            <div class="flex items-center justify-between gap-2 bg-card px-3 py-2 rounded-xl border border-borderDark">
+              <span id="dep-acct-number" class="font-mono text-sm font-bold text-emerald-400">-</span>
+              <button type="button" onclick="copyDepositAccount()" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold">Copy &amp; Lock 15m</button>
+            </div>
+            <p id="dep-session-status" class="text-[11px] text-gray-400">Lock the account and upload your receipt before the 15-minute timer expires.</p>
+            <div id="dep-expired-banner" class="hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between gap-2">
+              <span>15-minute deposit lock expired. Restart to assign a fresh account.</span>
+              <button type="button" onclick="startFreshDepositSession()" class="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold text-[11px] shrink-0">Restart</button>
+            </div>
+          </div>
+
+          <div class="space-y-2 text-xs">
+            <label class="text-gray-400 font-semibold">Transfer Receipt Image (Required)</label>
+            <div class="flex flex-wrap items-center gap-3">
+              <input id="dep-receipt-file" type="file" accept="image/*" onchange="handleReceiptUpload(event)" class="text-gray-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-gray-800 file:text-white file:font-bold hover:file:bg-gray-700" />
+              <button id="dep-clear-receipt" type="button" onclick="clearReceipt()" class="hidden text-rose-400 hover:underline font-bold">Remove</button>
+            </div>
+            <img id="dep-receipt-preview" alt="Receipt Preview" class="hidden max-h-40 rounded-xl border border-gray-700 mt-2" />
+          </div>
+
+          <button id="dep-submit-btn" type="button" disabled onclick="submitDeposit()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-sm">
+            Submit Deposit for Admin Approval
+          </button>
+        </div>
+
+        <!-- Withdraw Sub-View -->
+        <div id="wsub-withdraw" class="hidden bg-card border border-borderDark rounded-2xl p-6 space-y-5 max-w-2xl">
+          <div class="bg-obsidian border border-borderDark rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-xs font-black uppercase tracking-wider text-white">Withdrawal Account Binding</h4>
+              <span id="bind-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500/15 text-amber-300 border border-amber-500/30">NOT BOUND</span>
+            </div>
+            <div id="bind-form-wrap" class="space-y-3 text-xs">
+              <p class="text-gray-400">Bind your Telebirr or CBE account once before withdrawing. After binding, it is permanently locked for your protection.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <select id="bind-method" class="bg-card border border-gray-700 rounded-xl px-3 py-2.5 text-white">
+                  <option value="Telebirr">Telebirr</option>
+                  <option value="CBE">CBE</option>
+                </select>
+                <input id="bind-name" placeholder="Account Holder Name" class="bg-card border border-gray-700 rounded-xl px-3 py-2.5 text-white" />
+                <input id="bind-number" placeholder="Phone / Account Number" class="bg-card border border-gray-700 rounded-xl px-3 py-2.5 text-white font-mono" />
+              </div>
+              <button type="button" onclick="bindWithdrawalAccount()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs">
+                Bind &amp; Lock Account
+              </button>
+            </div>
+            <div id="bind-locked-wrap" class="hidden space-y-2 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-card border border-emerald-500/25 rounded-xl p-3">
+                <div><div class="text-[10px] text-gray-400">Method</div><div id="bind-disp-method" class="font-bold text-white">-</div></div>
+                <div><div class="text-[10px] text-gray-400">Holder Name</div><div id="bind-disp-name" class="font-bold text-white">-</div></div>
+                <div><div class="text-[10px] text-gray-400">Account / Phone</div><div id="bind-disp-number" class="font-mono font-bold text-emerald-400">-</div></div>
+              </div>
+              <p class="text-[11px] text-amber-300 font-semibold">
+                Withdrawal account is locked. To update or fix errors, please contact the Manager via Support Tickets.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-black text-white">Request Withdrawal</h3>
+              <p class="text-xs text-gray-400">Available: <strong id="wd-avail-display" class="text-emerald-400 font-mono">0.00 ETB</strong> • Minimum: 100 ETB</p>
+            </div>
+            <span id="wd-elig-badge" class="px-3 py-1 rounded-full text-xs font-black bg-rose-500/15 text-rose-400 border border-rose-500/30">NOT ELIGIBLE</span>
+          </div>
+          <div id="wd-elig-msg" class="p-3 rounded-xl bg-obsidian border border-borderDark text-xs text-gray-300">Checking eligibility...</div>
+          <div class="text-xs">
+            <label class="text-gray-400 font-semibold">Amount (ETB, Min 100)</label>
+            <input id="wd-amount" type="number" min="100" oninput="evaluateQualification()" placeholder="e.g., 250" class="w-full mt-1 bg-obsidian border border-gray-700 rounded-xl px-3.5 py-2.5 text-white font-mono" />
+          </div>
+          <button id="wd-submit-btn" type="button" disabled onclick="submitWithdrawal()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-gray-950 font-black text-sm">
+            Submit Withdrawal Request
+          </button>
+        </div>
+
+        <!-- Immutable Ledger Sub-View -->
+        <div id="wsub-ledger" class="hidden bg-card border border-borderDark rounded-2xl p-6 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-black text-white">Immutable Ledger</h3>
+            <span class="text-[11px] font-mono text-emerald-400">Append-Only Balance Source</span>
+          </div>
+          <div id="ledger-list" class="divide-y divide-borderDark text-xs"></div>
+        </div>
+      </section>
+
+      <!-- Strict DOM-Gated Admin Console Host -->
+      <div id="admin-console-host" class="hidden"></div>
+    </main>
+
+    <!-- Fixed Bottom Navigation (User Mode Only) -->
+    <nav id="user-bottom-nav" class="fixed bottom-0 inset-x-0 z-50 glass border-t border-borderDark h-[72px] px-2 flex items-center justify-around">
+      <button type="button" onclick="switchTab('home')" data-tab="home" class="bnav-btn bnav-active flex flex-col items-center justify-center gap-1 flex-1 py-1 text-gray-400 transition-colors">
+        <span class="bnav-pill px-3 py-1 rounded-full">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        </span>
+        <span class="text-[10px] font-bold">Home</span>
+      </button>
+      <button type="button" onclick="switchTab('tasks')" data-tab="tasks" class="bnav-btn flex flex-col items-center justify-center gap-1 flex-1 py-1 text-gray-400 transition-colors">
+        <span class="bnav-pill px-3 py-1 rounded-full">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        </span>
+        <span class="text-[10px] font-bold">Tasks</span>
+      </button>
+      <button type="button" onclick="switchTab('vip')" data-tab="vip" class="bnav-btn flex flex-col items-center justify-center gap-1 flex-1 py-1 text-gray-400 transition-colors">
+        <span class="bnav-pill px-3 py-1 rounded-full">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        </span>
+        <span class="text-[10px] font-bold">VIP</span>
+      </button>
+      <button type="button" onclick="switchTab('team')" data-tab="team" class="bnav-btn flex flex-col items-center justify-center gap-1 flex-1 py-1 text-gray-400 transition-colors">
+        <span class="bnav-pill px-3 py-1 rounded-full">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </span>
+        <span class="text-[10px] font-bold">Team</span>
+      </button>
+      <button type="button" onclick="switchTab('wallet')" data-tab="wallet" class="bnav-btn flex flex-col items-center justify-center gap-1 flex-1 py-1 text-gray-400 transition-colors">
+        <span class="bnav-pill px-3 py-1 rounded-full">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+        </span>
+        <span class="text-[10px] font-bold">Wallet</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ADMIN CONSOLE TEMPLATE -->
+  <template id="admin-console-template">
+    <section id="tab-admin" class="fade-in space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-card border border-amber-500/30 rounded-2xl p-5">
+        <div>
+          <span class="text-[10px] uppercase tracking-widest font-black text-amber-400">Dedicated Admin Console</span>
+          <h2 class="text-xl font-black text-white">Wealthy Admin &amp; Manager</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+          <div class="bg-obsidian border border-borderDark rounded-xl px-3.5 py-2">
+            Pending Queue: <strong id="admin-pending-count" class="text-amber-400 font-mono">0</strong>
+          </div>
+          <div class="bg-obsidian border border-borderDark rounded-xl px-3.5 py-2">
+            Total Paid Out: <strong id="admin-paid-out" class="text-emerald-400 font-mono">0.00 ETB</strong>
+          </div>
+          <button type="button" onclick="signOut()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold">
+            Admin Logout
+          </button>
+        </div>
+      </div>
+
+      <!-- Staff & Manager Codes -->
+      <div class="bg-card border border-indigo-500/30 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-white">Staff &amp; Manager Codes</h3>
+            <p class="text-xs text-gray-400">Generate MGR-XXXX invite codes and approve or revoke manager console access.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-300 text-[10px] font-black uppercase">RBAC Guard</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          <input id="staff-code-phone" type="tel" maxlength="10" placeholder="Manager Phone (09xxxxxxxx)" class="bg-obsidian border border-gray-700 rounded-xl px-3 py-2 text-white font-mono" />
+          <input id="staff-code-label" placeholder="Manager Name / Label" class="bg-obsidian border border-gray-700 rounded-xl px-3 py-2 text-white" />
+          <button type="button" onclick="createManagerInviteCode()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold">
+            Generate MGR Code
+          </button>
+        </div>
+        <div id="admin-staff-codes-list" class="divide-y divide-borderDark text-xs"></div>
+      </div>
+
+      <!-- Single-Use Admin Invite Links -->
+      <div class="bg-card border border-amber-500/30 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-white">Single-Use Admin Invite Links</h3>
+            <p class="text-xs text-gray-400">Generate one-time <code>?admin_invite=ADM-XXXX-YYYY</code> links. Consumed immediately upon admin registration.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 text-[10px] font-black uppercase">One-Time Use</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          <input id="admin-invite-label" placeholder="Invite Label (e.g., Finance Lead)" class="bg-obsidian border border-gray-700 rounded-xl px-3 py-2 text-white" />
+          <select id="admin-invite-expiry" class="bg-obsidian border border-gray-700 rounded-xl px-3 py-2 text-white">
+            <option value="24">Expires in 24 hours</option>
+            <option value="72">Expires in 72 hours</option>
+            <option value="168">Expires in 7 days</option>
+            <option value="0">No expiry</option>
+          </select>
+          <button type="button" onclick="generateAdminInviteLink()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-gray-950 font-black">
+            Generate Invite Link
+          </button>
+        </div>
+        <div id="admin-invite-links-list" class="divide-y divide-borderDark text-xs"></div>
+      </div>
+
+      <!-- Commission Engine -->
+      <div class="bg-card border border-borderDark rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-white">Commission Engine (L1–L3)</h3>
+            <p class="text-xs text-gray-400">Automatically distributed on approved deposits &amp; clawed back on refunds.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-bold">Atomic Ledger Sync</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div>
+            <label class="text-gray-400">Level 1 (%)</label>
+            <input id="cfg-l1" type="number" step="0.5" value="10" class="w-full mt-1 bg-obsidian border border-gray-700 rounded-xl px-3 py-2 text-white font-mono" />
+          </div>
+          <div>
+            <label class="text-gray-400">Level 2 (%)</label>
+            <input id="cfg-l2" type="number" step="0.5" value="5" class="w-full mt-1 bg-obsidian border border-gray-700 rounded-xl px-3 py-2 text-white font-mono" />
+          </div>
+          <div>
+            <label class="text-gray-400">Level 3 (%)</label>
+            <input id="cfg-l3" type="number" step="0.5" value="2" class="w-full mt-1 bg-obsidian border border-gray-700 rounded-xl px-3 py-2 text-white font-mono" />
+          </div>
+          <div>
+            <label class="text-gray-400">Holding Period (Days)</label>
+            <input id="cfg-hold" type="number" min="0" value="7" class="w-full mt-1 bg-obsidian border border-gray-700 rounded-xl px-3 py-2 text-white font-mono" />
+          </div>
+        </div>
+        <button type="button" onclick="saveCommissionConfig()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-gray-950 font-bold text-xs">
+          Save Commission Settings
+        </button>
+      </div>
+
+      <!-- Approvals Queue -->
+      <div class="bg-card border border-borderDark rounded-2xl p-5 space-y-3">
+        <h3 class="text-sm font-bold text-white">Deposit &amp; Withdrawal Approvals Queue</h3>
+        <div id="admin-approvals-list" class="divide-y divide-borderDark text-xs"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Rotating Accounts -->
+        <div class="bg-card border border-borderDark rounded-2xl p-5 space-y-4">
+          <h3 class="text-sm font-bold text-white">Rotating Telebirr / CBE Accounts</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <select id="acct-type" class="bg-obsidian border border-gray-700 rounded-xl px-3 py-2 text-white">
+              <option value="Telebirr">Telebirr</option>
+              <option value="CBE">CBE</option>
+            </select>
+            <input id="acct-name" placeholder="Holder Name" class="bg-obsidian border border-gray-700 rounded-xl px-3 py-2 text-white" />
+            <input id="acct-number" placeholder="Account / Phone" class="bg-obsidian border border-gray-700 rounded-xl px-3 py-2 text-white font-mono" />
+          </div>
+          <button type="button" onclick="addPaymentAccount()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+            Add to Rotation Pool
+          </button>
+          <div id="admin-accounts-list" class="divide-y divide-borderDark text-xs"></div>
+        </div>
+
+        <!-- Weekly Qualification Simulator -->
+        <div class="bg-card border border-borderDark rounded-2xl p-5 space-y-3 text-xs">
+          <h3 class="text-sm font-bold text-white">Weekly Qualification Formula Simulator</h3>
+          <p class="text-gray-400">Formula: <code class="text-emerald-400">TDI - (6.6% * SI * 7 + 10% * TDL) &gt; 67% * TDL</code> OR 2 same-tier recruits/week.</p>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="text-gray-400">TDI</label>
+              <input id="sim-tdi" type="number" value="12000" oninput="runAdminSimulator()" class="w-full mt-1 bg-obsidian border border-gray-700 rounded-xl px-3 py-2 text-white font-mono" />
+            </div>
+            <div>
+              <label class="text-gray-400">SI (Initial)</label>
+              <input id="sim-si" type="number" value="1500" oninput="runAdminSimulator()" class="w-full mt-1 bg-obsidian border border-gray-700 rounded-xl px-3 py-2 text-white font-mono" />
+            </div>
+            <div>
+              <label class="text-gray-400">TDL</label>
+              <input id="sim-tdl" type="number" value="5000" oninput="runAdminSimulator()" class="w-full mt-1 bg-obsidian border border-gray-700 rounded-xl px-3 py-2 text-white font-mono" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <label class="flex items-center gap-2 text-gray-300">
+              <input id="sim-peers-ok" type="checkbox" onchange="runAdminSimulator()" class="rounded" />
+              Weekly 2 same-tier recruits met
+            </label>
+            <button type="button" onclick="applySimToSelectedUser()" class="px-3 py-1.5 rounded-lg bg-amber-500 text-gray-950 font-bold">Sync Selected User</button>
+          </div>
+          <div id="sim-result" class="p-3 rounded-xl bg-obsidian border border-borderDark font-mono text-gray-200"></div>
+        </div>
+      </div>
+
+      <!-- User Management -->
+      <div class="bg-card border border-borderDark rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">User Management &amp; Bound Account Control</h3>
+          <span class="text-[11px] text-gray-400">Toggle status, sync simulator, or reset locked payout account</span>
+        </div>
+        <div id="admin-users-list" class="divide-y divide-borderDark text-xs"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Ticket Desk -->
+        <div class="bg-card border border-borderDark rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm font-bold text-white">Support Ticket Desk</h3>
+          <div id="admin-tickets-list" class="space-y-2.5 text-xs"></div>
+        </div>
+
+        <!-- Fraud Flags & Audit Logs -->
+        <div class="bg-card border border-borderDark rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-white">Fraud Flags &amp; Audit Logs</h3>
+            <button type="button" onclick="triggerClawbackDemo()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold hover:bg-rose-500/25">
+              Refund Clawback (-100)
+            </button>
+          </div>
+          <div id="admin-audit-list" class="divide-y divide-borderDark text-xs max-h-60 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <!-- Welcome Overlay -->
+  <div id="welcome-overlay" class="hidden fixed inset-0 z-[140] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-card border border-emerald-500/30 rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-5 shadow-2xl fade-in">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 via-indigo-500 to-amber-500 flex items-center justify-center shadow-lg">
+          <span class="text-white font-black text-xl">W</span>
+        </div>
+        <h2 class="text-xl font-black text-white">Welcome to Wealthy</h2>
+      </div>
+      <div class="space-y-3 text-xs text-gray-300 leading-relaxed">
+        <p>Every account starts fresh at zero and progresses step by step:</p>
+        <ul class="space-y-2 bg-obsidian border border-borderDark rounded-2xl p-4">
+          <li><strong class="text-emerald-400">1. Deposit &amp; Approval:</strong> Lock a Telebirr/CBE account for 15 minutes and upload your transfer receipt for Admin verification.</li>
+          <li><strong class="text-amber-400">2. VIP Tiers:</strong> Activate VIP 1–4 (500, 1,500, 2,000, or 3,000 ETB) from your approved deposit balance.</li>
+          <li><strong class="text-indigo-400">3. Daily 6.6% Task:</strong> Grab 6.6% of your active VIP tier once every 24 hours.</li>
+          <li><strong class="text-emerald-400">4. L1–L3 Team &amp; Withdrawals:</strong> Earn 10% / 5% / 2% on downline deposits. Bind your withdrawal account once (locked for safety) and withdraw from 100 ETB once eligible.</li>
+        </ul>
+      </div>
+      <button type="button" onclick="closeWelcomeOverlay()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-lg">
+        Enter Dashboard
+      </button>
+    </div>
+  </div>
+
+  <!-- Account Modal -->
+  <div id="account-modal" class="hidden fixed inset-0 z-[115] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-card border border-gray-700 rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="acct-modal-name" class="text-lg font-black text-white">User</h3>
+          <p id="acct-modal-meta" class="text-xs text-emerald-400 font-semibold">Role: USER • KYC Verified</p>
+        </div>
+        <button type="button" onclick="closeAccountModal()" class="text-gray-400 hover:text-white font-bold">✕</button>
+      </div>
+      <div class="bg-obsidian border border-borderDark rounded-2xl p-4 space-y-2 text-xs">
+        <div class="flex justify-between"><span class="text-gray-400">Phone</span><span id="acct-modal-phone" class="text-white font-mono">-</span></div>
+        <div class="flex justify-between"><span class="text-gray-400">Referral Code</span><span id="acct-modal-ref" class="text-amber-400 font-mono font-bold">-</span></div>
+        <div class="flex justify-between"><span class="text-gray-400">Bound Account</span><span id="acct-modal-bound" class="text-gray-300 font-mono">Not bound</span></div>
+        <div class="flex justify-between"><span class="text-gray-400">KYC Status</span><span class="text-emerald-400 font-bold">Verified</span></div>
+      </div>
+      <div class="space-y-2 text-xs">
+        <div class="font-bold text-white">Support Tickets (Contact Manager)</div>
+        <input id="ticket-subject" placeholder="Subject (e.g., Update withdrawal account)" class="w-full bg-obsidian border border-gray-700 rounded-xl px-3 py-2 text-white" />
+        <textarea id="ticket-msg" rows="2" placeholder="Describe your request..." class="w-full bg-obsidian border border-gray-700 rounded-xl px-3 py-2 text-white"></textarea>
+        <button type="button" onclick="createTicket()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Submit Ticket</button>
+        <div id="user-tickets-list" class="divide-y divide-borderDark pt-2"></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-borderDark">
+        <button type="button" onclick="signOut()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Receipt Preview Modal -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-[130] bg-black/85 flex items-center justify-center p-4">
+    <div class="bg-card border border-gray-700 rounded-3xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-white">Deposit Receipt Preview</h3>
+        <button type="button" onclick="closeReceiptModal()" class="text-gray-400 hover:text-white font-bold">✕</button>
+      </div>
+      <img id="receipt-modal-img" alt="Uploaded Receipt" class="w-full rounded-2xl border border-borderDark max-h-96 object-contain bg-obsidian" />
+    </div>
+  </div>
+
+  <script>
+    const DB_KEY = 'wealthy_db_v2';
+    const DEPOSIT_SESSION_PREFIX = 'wealthy_dep_session_';
+    const DEPOSIT_SESSION_MS = 15 * 60 * 1000;
+    const GRAB_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+    const PHONE_REGEX = /^09\d{8}$/;
+
+    const VIP_TIERS = [
+      { id: 1, name: 'VIP 1', price: 500, badge: 'Starter' },
+      { id: 2, name: 'VIP 2', price: 1500, badge: 'Growth' },
+      { id: 3, name: 'VIP 3', price: 2000, badge: 'Pro' },
+      { id: 4, name: 'VIP 4', price: 3000, badge: 'Elite' }
+    ];
+
+    const SAMPLE_TICKER_PAYOUTS = [
+      '0912****45 withdrew 1,250 ETB via Telebirr',
+      '0924****18 withdrew 660 ETB via CBE',
+      '0911****92 withdrew 2,400 ETB via Telebirr',
+      '0933****07 withdrew 495 ETB via CBE',
+      '0918****61 withdrew 1,850 ETB via Telebirr',
+      '0929****34 withdrew 990 ETB via CBE'
+    ];
+
+    const db = {
+      currentSession: null,
+      selectedAdminUserPhone: null,
+      adminBootstrapCompleted: false,
+      commissionConfig: { l1: 10, l2: 5, l3: 2, holdDays: 7 },
+      adminInvites: [],
+      staffRecords: {
+        '0911000000': {
+          phone: '0911000000',
+          label: 'Super Admin',
+          role: 'admin',
+          password: 'Admin123!',
+          code: 'WEALTHY-ROOT',
+          is_staff_approved: true
+        }
+      },
+      paymentAccounts: [
+        { id: 1, type: 'Telebirr', name: 'Wealthy Ops - Chaltu G.', number: '0911 223 344', active: true },
+        { id: 2, type: 'Telebirr', name: 'Wealthy Ops - Dawit T.', number: '0922 445 566', active: true },
+        { id: 3, type: 'CBE', name: 'Wealthy Trading - Bontu A.', number: '1000 3456 7891', active: true },
+        { id: 4, type: 'CBE', name: 'Wealthy Trading - Roba N.', number: '1000 9876 5432', active: true }
+      ],
+      users: {},
+      deposits: [],
+      withdrawals: [],
+      tickets: [],
+      audits: [{ time: '09:00', text: 'Wealthy initialized with L1-L3 commission engine & 4 rotation accounts.' }],
+      tickerItems: [...SAMPLE_TICKER_PAYOUTS]
+    };
+
+    let selectedMethod = '';
+    let selectedAccount = null;
+    let depositSession = null;
+    let uploadedReceiptDataUrl = '';
+    let gateBrandClickCount = 0;
+    let gateBrandClickTimer = null;
+    let activeInviteToken = '';
+    let staffGateMode = 'create';
+
+    const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ETB';
+    const nowTime = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const maskPhone = (p) => (p && p.length >= 10) ? `${p.slice(0, 4)}****${p.slice(-2)}` : '0911****00';
+
+    function toast(msg, type = 'info') {
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        warn: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+        info: 'bg-card border-gray-700 text-gray-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border rounded-2xl px-4 py-3 text-xs font-semibold shadow-2xl fade-in ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    function copyText(idOrVal, msg, isRaw = false) {
+      const val = isRaw ? idOrVal : (document.getElementById(idOrVal)?.value || idOrVal);
+      const ta = document.createElement('textarea');
+      ta.value = val;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        toast(msg, 'success');
+      } catch (e) {
+        toast('Copy failed. Please copy manually.', 'warn');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function togglePasswordVisibility(inputId, btnEl) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const isPassword = input.type === 'password';
+      input.type = isPassword ? 'text' : 'password';
+      if (btnEl) {
+        btnEl.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+        const eyeOpen = btnEl.querySelector('.eye-open');
+        const eyeClosed = btnEl.querySelector('.eye-closed');
+        if (eyeOpen) eyeOpen.classList.toggle('hidden', isPassword);
+        if (eyeClosed) eyeClosed.classList.toggle('hidden', !isPassword);
+      }
+    }
+
+    function isAdminOrManager() {
+      return Boolean(
+        db.currentSession &&
+        (db.currentSession.role === 'admin' || db.currentSession.role === 'manager') &&
+        db.currentSession.is_staff_approved === true
+      );
+    }
+
+    function getInviteValidation(token) {
+      if (!token) return { valid: false, reason: 'No invite token provided.' };
+      const inv = (db.adminInvites || []).find(i => i.token === token.trim().toUpperCase());
+      if (!inv) return { valid: false, reason: 'Invalid admin invite token.' };
+      if (inv.status === 'used') return { valid: false, reason: `This single-use invite link was already consumed on ${inv.usedAt || 'a previous registration'}.` };
+      if (inv.status === 'revoked') return { valid: false, reason: 'This admin invite link has been revoked.' };
+      if (inv.expiresAt && Date.now() > inv.expiresAt) return { valid: false, reason: 'This admin invite link has expired.' };
+      return { valid: true, invite: inv };
+    }
+
+    function persistDB() {
+      try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) {}
+    }
+
+    function hydrateDB() {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          Object.assign(db, parsed);
+          if (!db.users) db.users = {};
+          if (!Array.isArray(db.adminInvites)) db.adminInvites = [];
+          if (!db.staffRecords || !db.staffRecords['0911000000']) {
+            db.staffRecords = Object.assign({
+              '0911000000': {
+                phone: '0911000000',
+                label: 'Super Admin',
+                role: 'admin',
+                password: 'Admin123!',
+                code: 'WEALTHY-ROOT',
+                is_staff_approved: true
+              }
+            }, db.staffRecords || {});
+          }
+          if (!db.deposits) db.deposits = [];
+          if (!db.withdrawals) db.withdrawals = [];
+          if (!db.tickets) db.tickets = [];
+          if (!db.audits) db.audits = [];
+          if (!db.tickerItems || !db.tickerItems.length) db.tickerItems = [...SAMPLE_TICKER_PAYOUTS];
+        }
+      } catch (e) {}
+    }
+
+    function getCurrentUser() {
+      if (!db.currentSession || isAdminOrManager()) return null;
+      return db.users[db.currentSession.phone] || null;
+    }
+
+    function addAudit(text) {
+      db.audits.unshift({ time: nowTime(), text });
+      if (db.audits.length > 100) db.audits.length = 100;
+    }
+
+    function addUserNotif(user, text) {
+      if (!user) return;
+      user.notifs = user.notifs || [];
+      user.notifs.unshift(text);
+      document.getElementById('notif-dot').classList.remove('hidden');
+    }
+
+    function computeUserBalances(user) {
+      if (!user || !Array.isArray(user.ledger)) {
+        return {
+          grabEarnings: 0,
+          commissionEarnings: 0,
+          depositBalance: 0,
+          withdrawnTotal: 0,
+          withdrawableBalance: 0,
+          totalBalance: 0,
+          totalEarned: 0
+        };
+      }
+      let grabEarnings = 0;
+      let commissionEarnings = 0;
+      let depositBalance = 0;
+      let withdrawnTotal = 0;
+
+      for (const entry of user.ledger) {
+        const amt = Number(entry.amount) || 0;
+        if (entry.type === 'daily_grab' || entry.type === 'grab') {
+          grabEarnings += amt;
+        } else if (entry.type === 'commission') {
+          commissionEarnings += amt;
+        } else if (entry.type === 'clawback') {
+          commissionEarnings += amt;
+        } else if (entry.type === 'deposit' || entry.type === 'vip_purchase') {
+          depositBalance += amt;
+        } else if (entry.type === 'withdrawal' && entry.status === 'paid') {
+          withdrawnTotal += Math.abs(amt);
+        }
+      }
+
+      const netComm = Math.max(0, +commissionEarnings.toFixed(2));
+      const netDep = Math.max(0, +depositBalance.toFixed(2));
+      const netGrab = Math.max(0, +grabEarnings.toFixed(2));
+      const netWithdrawn = Math.max(0, +withdrawnTotal.toFixed(2));
+      const withdrawableBalance = Math.max(0, +(netGrab + netComm - netWithdrawn).toFixed(2));
+      const totalBalance = Math.max(0, +(netDep + netGrab + netComm - netWithdrawn).toFixed(2));
+
+      return {
+        grabEarnings: netGrab,
+        commissionEarnings: netComm,
+        depositBalance: netDep,
+        withdrawnTotal: netWithdrawn,
+        withdrawableBalance,
+        totalBalance,
+        totalEarned: +(netGrab + netComm).toFixed(2)
+      };
+    }
+
+    function computeTotalPaidOut() {
+      return db.withdrawals.filter(w => w.status === 'Approved').reduce((s, w) => s + (Number(w.amount) || 0), 0);
+    }
+
+    function getDepositSessionKey() {
+      const user = getCurrentUser();
+      return user ? DEPOSIT_SESSION_PREFIX + user.phone : null;
+    }
+
+    function persistDepositSession() {
+      const key = getDepositSessionKey();
+      if (!key) return;
+      try {
+        if (depositSession) localStorage.setItem(key, JSON.stringify(depositSession));
+        else localStorage.removeItem(key);
+      } catch (e) {}
+    }
+
+    function hydrateDepositSession() {
+      const key = getDepositSessionKey();
+      depositSession = null;
+      selectedMethod = '';
+      selectedAccount = null;
+      if (!key) return;
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.account && parsed.expiresAt) {
+          depositSession = parsed;
+          selectedMethod = parsed.method || 'Telebirr';
+          selectedAccount = parsed.account;
+          if (Date.now() >= parsed.expiresAt) depositSession.expired = true;
+        }
+      } catch (e) {}
+    }
+
+    function mountAdminConsoleDOM() {
+      const host = document.getElementById('admin-console-host');
+      const tpl = document.getElementById('admin-console-template');
+      if (!host || !tpl) return;
+      if (!isAdminOrManager()) {
+        host.innerHTML = '';
+        host.classList.add('hidden');
+        return;
+      }
+      if (!host.querySelector('#tab-admin')) {
+        host.innerHTML = '';
+        host.appendChild(tpl.content.cloneNode(true));
+      }
+      host.classList.remove('hidden');
+    }
+
+    function syncRoleAccessUI() {
+      const adminAllowed = isAdminOrManager();
+      const bottomNav = document.getElementById('user-bottom-nav');
+      if (adminAllowed) {
+        bottomNav.classList.add('hidden');
+        bottomNav.classList.remove('flex');
+        document.querySelectorAll('.app-tab').forEach(s => s.classList.add('hidden'));
+        mountAdminConsoleDOM();
+      } else {
+        mountAdminConsoleDOM();
+        bottomNav.classList.remove('hidden');
+        bottomNav.classList.add('flex');
+        const anyVisible = Array.from(document.querySelectorAll('.app-tab')).some(s => !s.classList.contains('hidden'));
+        if (!anyVisible) switchTab('home');
+      }
+    }
+
+    function closeWelcomeOverlay() {
+      document.getElementById('welcome-overlay').classList.add('hidden');
+    }
+
+    function createManagerInviteCode() {
+      if (!isAdminOrManager()) return;
+      const phone = document.getElementById('staff-code-phone').value.trim();
+      const label = document.getElementById('staff-code-label').value.trim() || 'Manager';
+      if (!PHONE_REGEX.test(phone)) return toast('Enter a valid 10-digit manager phone starting with 09.', 'warn');
+      const code = 'MGR-' + Math.floor(1000 + Math.random() * 8999);
+      const existing = db.staffRecords[phone] || {};
+      db.staffRecords[phone] = {
+        phone,
+        label,
+        role: 'manager',
+        password: existing.password || (db.users[phone] ? db.users[phone].password : 'Mgr123!'),
+        code,
+        is_staff_approved: true
+      };
+      document.getElementById('staff-code-phone').value = '';
+      document.getElementById('staff-code-label').value = '';
+      addAudit(`Generated manager code ${code} for ${label} (${phone}).`);
+      persistDB();
+      toast(`Manager code ${code} approved for ${phone}.`, 'success');
+      renderAdminStaffCodes();
+    }
+
+    function toggleStaffApproval(phone) {
+      if (!isAdminOrManager()) return;
+      const rec = db.staffRecords[phone];
+      if (!rec || rec.role === 'admin') return;
+      rec.is_staff_approved = !rec.is_staff_approved;
+      addAudit(`${rec.is_staff_approved ? 'Approved' : 'Revoked'} manager access for ${phone}.`);
+      persistDB();
+      renderAdminStaffCodes();
+    }
+
+    /* Auth Gate & Staff Panel */
+    function handleGateBrandClick() {
+      gateBrandClickCount += 1;
+      clearTimeout(gateBrandClickTimer);
+      gateBrandClickTimer = setTimeout(() => { gateBrandClickCount = 0; }, 1600);
+      if (gateBrandClickCount >= 5) {
+        gateBrandClickCount = 0;
+        openStaffPanel('create');
+        toast('Staff / Admin panel unlocked.', 'info');
+      }
+    }
+
+    function openStaffPanel(mode = 'create') {
+      document.getElementById('gate-staff-panel').classList.remove('hidden');
+      document.getElementById('gate-mode-switcher').classList.add('hidden');
+      document.getElementById('gate-form-login').classList.add('hidden');
+      document.getElementById('gate-form-register').classList.add('hidden');
+      setStaffGateMode(mode);
+    }
+
+    function hideStaffPanel() {
+      document.getElementById('gate-staff-panel').classList.add('hidden');
+      document.getElementById('gate-mode-switcher').classList.remove('hidden');
+      setGateMode('login');
+    }
+
+    function setStaffGateMode(mode) {
+      staffGateMode = mode;
+      const isCreate = mode === 'create';
+      document.getElementById('staff-form-login').classList.toggle('hidden', isCreate);
+      document.getElementById('staff-form-create').classList.toggle('hidden', !isCreate);
+      document.getElementById('staff-tab-login').className = !isCreate ? 'py-2 rounded-lg bg-amber-500 text-gray-950 transition-colors' : 'py-2 rounded-lg text-gray-400 transition-colors';
+      document.getElementById('staff-tab-create').className = isCreate ? 'py-2 rounded-lg bg-emerald-600 text-white transition-colors' : 'py-2 rounded-lg text-gray-400 transition-colors';
+      document.getElementById('staff-login-error').classList.add('hidden');
+      document.getElementById('staff-create-error').classList.add('hidden');
+      syncStaffCreateGateUI();
+    }
+
+    function syncStaffCreateGateUI() {
+      const gateMsg = document.getElementById('staff-create-gate-msg');
+      const fields = document.getElementById('staff-create-fields');
+      const banner = document.getElementById('gate-staff-invite-banner');
+      const tokenWrap = document.getElementById('staff-invite-token-wrap');
+      const tokenInput = document.getElementById('staff-create-token');
+      const submitBtn = document.getElementById('staff-create-submit-btn');
+
+      if (activeInviteToken) {
+        const check = getInviteValidation(activeInviteToken);
+        if (check.valid) {
+          fields.classList.remove('hidden');
+          if (submitBtn) submitBtn.disabled = false;
+          banner.textContent = `Single-use invite verified: ${check.invite.token}`;
+          gateMsg.className = 'p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-semibold';
+          gateMsg.textContent = `Single-use invite active (${check.invite.label || 'Admin'}). It will be consumed immediately upon registration.`;
+          tokenWrap.classList.remove('hidden');
+          tokenInput.value = check.invite.token;
+          return;
+        }
+        banner.textContent = check.reason;
+        gateMsg.className = 'p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 font-semibold';
+        gateMsg.textContent = check.reason;
+        tokenWrap.classList.add('hidden');
+        tokenInput.value = '';
+        activeInviteToken = '';
+        fields.classList.add('hidden');
+        if (submitBtn) submitBtn.disabled = true;
+        return;
+      }
+
+      if (db.adminBootstrapCompleted) {
+        fields.classList.add('hidden');
+        if (submitBtn) submitBtn.disabled = true;
+        tokenWrap.classList.add('hidden');
+        tokenInput.value = '';
+        banner.textContent = 'Admin registration is locked.';
+        gateMsg.className = 'p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 font-semibold';
+        gateMsg.textContent = 'Admin registration is locked. A single-use admin invite link is required.';
+        return;
+      }
+
+      fields.classList.remove('hidden');
+      if (submitBtn) submitBtn.disabled = false;
+      tokenWrap.classList.add('hidden');
+      tokenInput.value = '';
+      banner.textContent = 'First-time bootstrap active. No invite link required yet.';
+      gateMsg.className = 'p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-semibold';
+      gateMsg.textContent = 'First-time bootstrap active. Once one admin registers and logs in, direct creation will lock.';
+    }
+
+    function staffLogin() {
+      const errEl = document.getElementById('staff-login-error');
+      errEl.classList.add('hidden');
+      const phone = document.getElementById('staff-login-phone').value.trim();
+      const pass = document.getElementById('staff-login-pass').value;
+      const code = document.getElementById('staff-login-code').value.trim().toUpperCase();
+
+      if (!PHONE_REGEX.test(phone)) {
+        errEl.textContent = 'Enter a valid 10-digit phone number starting with 09.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      const staffRec = db.staffRecords[phone];
+      if (!staffRec || staffRec.is_staff_approved !== true) {
+        errEl.textContent = 'Unauthorized or unapproved staff account.';
+        errEl.classList.remove('hidden');
+        addAudit(`Denied admin login for ${phone} (not approved).`);
+        persistDB();
+        return;
+      }
+      if (staffRec.password && pass !== staffRec.password) {
+        errEl.textContent = 'Incorrect password.';
+        errEl.classList.remove('hidden');
+        addAudit(`Denied admin login for ${phone} (wrong password).`);
+        persistDB();
+        return;
+      }
+      if (code && staffRec.code !== code) {
+        errEl.textContent = 'Staff / Manager code does not match this account.';
+        errEl.classList.remove('hidden');
+        addAudit(`Denied admin login for ${phone} (code mismatch).`);
+        persistDB();
+        return;
+      }
+
+      db.currentSession = { phone, role: staffRec.role || 'admin', is_staff_approved: true };
+      db.adminBootstrapCompleted = true;
+      addAudit(`Admin login succeeded: ${staffRec.label} (${phone}).`);
+      persistDB();
+      syncAuthGateUI();
+      updateAllUI();
+      toast('Entered Admin Console.', 'success');
+    }
+
+    function registerAdminFromInvite() {
+      const errEl = document.getElementById('staff-create-error');
+      errEl.classList.add('hidden');
+      const name = document.getElementById('staff-create-name').value.trim();
+      const roleSelect = document.getElementById('staff-create-role');
+      const selectedRole = (roleSelect && roleSelect.value === 'manager') ? 'manager' : 'admin';
+      const phone = document.getElementById('staff-create-phone').value.trim();
+      const pass = document.getElementById('staff-create-pass').value;
+      const confirmPass = document.getElementById('staff-create-pass-confirm').value;
+
+      if (!name) { errEl.textContent = 'Please enter your full name.'; errEl.classList.remove('hidden'); return; }
+      if (!PHONE_REGEX.test(phone)) { errEl.textContent = 'Phone number must start with 09 and be 10 digits.'; errEl.classList.remove('hidden'); return; }
+      if (!pass || pass.length < 4 || pass !== confirmPass) { errEl.textContent = 'Passwords must match and be at least 4 characters.'; errEl.classList.remove('hidden'); return; }
+      if (db.staffRecords[phone]) { errEl.textContent = 'A staff account with this phone already exists. Please use Admin Login.'; errEl.classList.remove('hidden'); return; }
+
+      let inviteObj = null;
+      if (activeInviteToken) {
+        const check = getInviteValidation(activeInviteToken);
+        if (!check.valid) {
+          errEl.textContent = check.reason;
+          errEl.classList.remove('hidden');
+          addAudit(`Blocked invite consumption attempt with invalid/used token: ${activeInviteToken}.`);
+          persistDB();
+          syncStaffCreateGateUI();
+          return;
+        }
+        inviteObj = check.invite;
+      } else if (db.adminBootstrapCompleted) {
+        errEl.textContent = 'Admin registration is locked. A single-use admin invite link is required.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const createdUserId = (selectedRole === 'manager' ? 'MGR-' : 'ADM-') + Date.now().toString(36).toUpperCase();
+      const assignedCode = (selectedRole === 'manager' ? 'MGR-' : 'ADM-') + Math.floor(1000 + Math.random() * 8999);
+
+      db.staffRecords[phone] = {
+        id: createdUserId,
+        phone,
+        label: name,
+        role: selectedRole,
+        password: pass,
+        code: assignedCode,
+        is_staff_approved: true
+      };
+
+      if (inviteObj) {
+        inviteObj.status = 'used';
+        inviteObj.usedAt = new Date().toISOString();
+        inviteObj.usedByUserId = createdUserId;
+        inviteObj.usedByPhone = phone;
+        addAudit(`Consumed single-use admin invite ${inviteObj.token} for ${name} (${phone}, role=${selectedRole}, id=${createdUserId}).`);
+        activeInviteToken = '';
+      } else {
+        addAudit(`Created initial bootstrap ${selectedRole} account: ${name} (${phone}, id=${createdUserId}).`);
+      }
+
+      db.adminBootstrapCompleted = true;
+      db.currentSession = { phone, role: selectedRole, is_staff_approved: true };
+      persistDB();
+      syncStaffCreateGateUI();
+      syncAuthGateUI();
+      updateAllUI();
+      toast(`${selectedRole === 'manager' ? 'Manager' : 'Admin'} account created! Code: ${assignedCode}`, 'success');
+    }
+
+    function setGateMode(mode) {
+      const isReg = mode === 'register';
+      document.getElementById('gate-form-login').classList.toggle('hidden', isReg);
+      document.getElementById('gate-form-register').classList.toggle('hidden', !isReg);
+      document.getElementById('gate-tab-login').className = !isReg ? 'py-2.5 rounded-lg bg-amber-500 text-gray-950 transition-colors' : 'py-2.5 rounded-lg text-gray-400 transition-colors';
+      document.getElementById('gate-tab-register').className = isReg ? 'py-2.5 rounded-lg bg-emerald-600 text-white transition-colors' : 'py-2.5 rounded-lg text-gray-400 transition-colors';
+      document.getElementById('gate-login-error').classList.add('hidden');
+      document.getElementById('gate-reg-error').classList.add('hidden');
+    }
+
+    function validateRegPhoneInline() {
+      const phone = document.getElementById('gate-reg-phone').value.trim();
+      const errEl = document.getElementById('gate-reg-phone-err');
+      if (!phone) { errEl.classList.add('hidden'); return false; }
+      if (!PHONE_REGEX.test(phone)) {
+        errEl.textContent = 'Invalid phone number. Must start with 09 and be exactly 10 digits.';
+        errEl.classList.remove('hidden');
+        return false;
+      }
+      errEl.classList.add('hidden');
+      return true;
+    }
+
+    function gateRegister() {
+      const name = document.getElementById('gate-reg-name').value.trim();
+      const phone = document.getElementById('gate-reg-phone').value.trim();
+      const pass = document.getElementById('gate-reg-pass').value;
+      const confirmPass = document.getElementById('gate-reg-pass-confirm').value;
+      const refInput = document.getElementById('gate-reg-ref').value.trim().toUpperCase();
+
+      const errBox = document.getElementById('gate-reg-error');
+      const phoneErr = document.getElementById('gate-reg-phone-err');
+      const passErr = document.getElementById('gate-reg-pass-err');
+      errBox.classList.add('hidden');
+      passErr.classList.add('hidden');
+
+      if (!name) { errBox.textContent = 'Please enter your full name.'; errBox.classList.remove('hidden'); return; }
+      if (!PHONE_REGEX.test(phone)) { phoneErr.textContent = 'Invalid phone number. Must start with 09 and be exactly 10 digits.'; phoneErr.classList.remove('hidden'); return; }
+      if (db.users[phone]) { errBox.textContent = 'An account with this phone number already exists. Please Sign In.'; errBox.classList.remove('hidden'); return; }
+      if (!pass || pass.length < 4) { errBox.textContent = 'Please enter a password (at least 4 characters).'; errBox.classList.remove('hidden'); return; }
+      if (pass !== confirmPass) { passErr.textContent = 'Passwords do not match. Please re-enter the exact same password.'; passErr.classList.remove('hidden'); return; }
+
+      let sponsorPhone = null;
+      if (refInput) {
+        const sponsor = Object.values(db.users).find(u => u.refCode === refInput);
+        if (sponsor) sponsorPhone = sponsor.phone;
+      }
+
+      const initials = name.split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase() || 'U';
+      const newRefCode = 'WEALTHY-' + Math.floor(1000 + Math.random() * 8999);
+
+      db.users[phone] = {
+        name,
+        phone,
+        password: pass,
+        initials,
+        refCode: newRefCode,
+        sponsorPhone,
+        role: 'user',
+        is_staff_approved: false,
+        status: 'Active',
+        activeVip: null,
+        nextGrabTs: 0,
+        isEligible: false,
+        boundAccount: null,
+        ledger: [],
+        taskHistory: [],
+        notifs: []
+      };
+
+      db.currentSession = { phone, role: 'user', is_staff_approved: false };
+      addAudit(`New user registered: ${name} (${phone})${sponsorPhone ? ' via sponsor ' + sponsorPhone : ''}.`);
+      persistDB();
+      hydrateDepositSession();
+      syncAuthGateUI();
+      updateAllUI();
+      openWelcomeOverlay();
+      toast(`Account created! Welcome to Wealthy, ${name}.`, 'success');
+    }
+
+    function gateSignIn() {
+      const loginErr = document.getElementById('gate-login-error');
+      loginErr.classList.add('hidden');
+      const phone = document.getElementById('gate-login-phone').value.trim();
+      const pass = document.getElementById('gate-login-pass').value;
+
+      if (!PHONE_REGEX.test(phone)) {
+        loginErr.textContent = 'Enter a valid 10-digit phone number starting with 09.';
+        loginErr.classList.remove('hidden');
+        return;
+      }
+
+      const user = db.users[phone];
+      if (!user) {
+        loginErr.textContent = 'Account not found. Please create an account first.';
+        loginErr.classList.remove('hidden');
+        return;
+      }
+      if (user.password !== pass) {
+        loginErr.textContent = 'Incorrect password. Use the exact password you registered with.';
+        loginErr.classList.remove('hidden');
+        return;
+      }
+      if (user.status === 'Suspended') {
+        loginErr.textContent = 'This account has been suspended. Please contact support.';
+        loginErr.classList.remove('hidden');
+        return;
+      }
+
+      db.currentSession = { phone: user.phone, role: 'user', is_staff_approved: false };
+      persistDB();
+      hydrateDepositSession();
+      syncAuthGateUI();
+      updateAllUI();
+      openWelcomeOverlay();
+      toast(`Welcome back, ${user.name}!`, 'success');
+    }
+
+    function signOut() {
+      db.currentSession = null;
+      depositSession = null;
+      selectedMethod = '';
+      selectedAccount = null;
+      uploadedReceiptDataUrl = '';
+      persistDB();
+      closeAccountModal();
+      closeWelcomeOverlay();
+      syncAuthGateUI();
+      toast('Logged out safely. All data is saved.', 'info');
+    }
+
+    function syncAuthGateUI() {
+      const authed = Boolean(db.currentSession);
+      document.getElementById('auth-gate').classList.toggle('hidden', authed);
+      const shell = document.getElementById('app-shell');
+      shell.classList.toggle('hidden', !authed);
+      shell.classList.toggle('flex', authed);
+    }
+
+    function openWelcomeOverlay() {
+      document.getElementById('welcome-overlay').classList.remove('hidden');
+    }
+
+    /* Single-Use Admin Invite Links */
+    function generateAdminInviteLink() {
+      if (!isAdminOrManager()) return;
+      const label = document.getElementById('admin-invite-label').value.trim() || 'Invited Admin';
+      const hours = Number(document.getElementById('admin-invite-expiry').value) || 0;
+      const partA = Math.floor(1000 + Math.random() * 8999);
+      const partB = Math.floor(1000 + Math.random() * 8999);
+      const token = `ADM-${partA}-${partB}`;
+      const expiresAt = hours > 0 ? Date.now() + hours * 3600 * 1000 : 0;
+
+      db.adminInvites.unshift({
+        token,
+        label,
+        createdAt: new Date().toISOString(),
+        expiresAt,
+        status: 'active',
+        usedAt: null,
+        usedByUserId: null,
+        usedByPhone: null
+      });
+      document.getElementById('admin-invite-label').value = '';
+      addAudit(`Generated single-use admin invite ${token} (${label}).`);
+      persistDB();
+      toast(`Single-use admin invite ${token} created.`, 'success');
+      renderAdminInviteLinks();
+    }
+
+    function revokeAdminInvite(token) {
+      if (!isAdminOrManager()) return;
+      const inv = db.adminInvites.find(i => i.token === token);
+      if (!inv || inv.status !== 'active') return;
+      inv.status = 'revoked';
+      addAudit(`Revoked single-use admin invite ${token}.`);
+      persistDB();
+      toast(`Revoked ${token}.`, 'warn');
+      renderAdminInviteLinks();
+    }
+
+    function buildAdminInviteUrl(token) {
+      return `${window.location.origin}${window.location.pathname}?admin_invite=${encodeURIComponent(token)}`;
+    }
+
+    function renderAdminInviteLinks() {
+      const el = document.getElementById('admin-invite-links-list');
+      if (!el || !isAdminOrManager()) return;
+      const list = db.adminInvites || [];
+      if (!list.length) {
+        el.innerHTML = '<div class="py-3 text-gray-500">No single-use admin invites generated yet.</div>';
+        return;
+      }
+      el.innerHTML = list.map(inv => {
+        const isExpired = inv.status === 'active' && inv.expiresAt && Date.now() > inv.expiresAt;
+        const statusLabel = isExpired ? 'EXPIRED' : inv.status.toUpperCase();
+        const badgeClass = inv.status === 'active' && !isExpired
+          ? 'bg-emerald-500/15 text-emerald-400'
+          : (inv.status === 'used' ? 'bg-indigo-500/15 text-indigo-300' : 'bg-rose-500/15 text-rose-400');
+        const link = buildAdminInviteUrl(inv.token);
+        return `
+          <div class="py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-0.5 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <strong class="text-white">${inv.label}</strong>
+                <span class="font-mono text-amber-300">${inv.token}</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${badgeClass}">${statusLabel}</span>
+              </div>
+              <div class="text-[11px] text-gray-400 font-mono truncate">${link}</div>
+              ${inv.status === 'used' ? `<div class="text-[10px] text-indigo-300">Consumed by ${inv.usedByPhone} (${inv.usedByUserId}) at ${inv.usedAt}</div>` : ''}
+            </div>
+            <div class="flex gap-2 shrink-0">
+              <button type="button" onclick="copyText('${link.replace(/'/g, "\\'")}', 'Admin invite link copied!', true)" class="px-2.5 py-1 rounded-lg bg-obsidian border border-gray-700 text-gray-200 font-bold hover:border-amber-500">Copy Link</button>
+              ${inv.status === 'active' && !isExpired ? `<button type="button" onclick="revokeAdminInvite('${inv.token}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 font-bold">Revoke</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAdminStaffCodes() {
+      const listEl = document.getElementById('admin-staff-codes-list');
+      if (!listEl || !isAdminOrManager()) return;
+      const rows = Object.values(db.staffRecords);
+      listEl.innerHTML = rows.length
+        ? rows.map(r => `
+          <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <strong class="text-white">${r.label}</strong>
+              <span class="font-mono text-gray-400 ml-1">${r.phone}</span>
+              <span class="ml-2 px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 font-mono text-[10px]">${r.code}</span>
+              <span class="ml-1 px-2 py-0.5 rounded text-[10px] font-bold ${r.is_staff_approved ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${r.is_staff_approved ? 'APPROVED' : 'REVOKED'}</span>
+            </div>
+            ${r.role !== 'admin' ? `
+              <button type="button" onclick="toggleStaffApproval('${r.phone}')" class="px-2.5 py-1 rounded-lg font-bold ${r.is_staff_approved ? 'bg-rose-500/15 text-rose-300' : 'bg-emerald-500/15 text-emerald-300'}">
+                ${r.is_staff_approved ? 'Revoke' : 'Approve'}
+              </button>
+            ` : '<span class="text-[10px] text-amber-400 font-bold">SUPER ADMIN</span>'}
+          </div>
+        `).join('')
+        : '<div class="py-3 text-gray-500">No staff codes yet.</div>';
+    }
+
+    /* Navigation & Modals */
+    function switchTab(tab) {
+      if (isAdminOrManager()) return;
+      document.querySelectorAll('.app-tab').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + tab)?.classList.remove('hidden');
+      document.querySelectorAll('.bnav-btn').forEach(b => b.classList.remove('bnav-active'));
+      const active = document.querySelector(`[data-tab="${tab}"]`);
+      if (active) active.classList.add('bnav-active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openWalletSub(sub) {
+      ['deposit', 'withdraw', 'ledger'].forEach(k => {
+        document.getElementById('wsub-' + k).classList.toggle('hidden', k !== sub);
+        const btn = document.getElementById('wsub-btn-' + k);
+        btn.className = k === sub ? 'px-4 py-2 rounded-xl bg-emerald-600 text-white' : 'px-4 py-2 rounded-xl text-gray-400 hover:text-white';
+      });
+    }
+
+    function toggleNotifDropdown() { document.getElementById('notif-dropdown').classList.toggle('hidden'); }
+    function clearNotifs() {
+      document.getElementById('notif-dot').classList.add('hidden');
+      document.getElementById('notif-dropdown').classList.add('hidden');
+    }
+
+    function openAccountModal() {
+      const user = getCurrentUser();
+      if (isAdminOrManager()) {
+        const rec = db.staffRecords[db.currentSession.phone];
+        document.getElementById('acct-modal-name').textContent = rec ? rec.label : 'Staff';
+        document.getElementById('acct-modal-meta').textContent = `Role: ${db.currentSession.role.toUpperCase()} • Approved`;
+        document.getElementById('acct-modal-phone').textContent = db.currentSession.phone;
+        document.getElementById('acct-modal-ref').textContent = '-';
+        document.getElementById('acct-modal-bound').textContent = 'N/A';
+      } else if (user) {
+        document.getElementById('acct-modal-name').textContent = user.name;
+        document.getElementById('acct-modal-meta').textContent = 'Role: USER • KYC Verified';
+        document.getElementById('acct-modal-phone').textContent = user.phone;
+        document.getElementById('acct-modal-ref').textContent = user.refCode;
+        document.getElementById('acct-modal-bound').textContent = user.boundAccount ? `${user.boundAccount.method} • ${user.boundAccount.number}` : 'Not bound';
+      }
+      renderUserTickets();
+      document.getElementById('account-modal').classList.remove('hidden');
+    }
+
+    function closeAccountModal() { document.getElementById('account-modal').classList.add('hidden'); }
+    function openReceiptModal(src) {
+      if (!src) return toast('Receipt image not available.', 'warn');
+      document.getElementById('receipt-modal-img').src = src;
+      document.getElementById('receipt-modal').classList.remove('hidden');
+    }
+    function closeReceiptModal() { document.getElementById('receipt-modal').classList.add('hidden'); }
+
+    /* Deposit Flow */
+    function resumeDepositSession() {
+      switchTab('wallet');
+      openWalletSub('deposit');
+      renderDepositSessionBox();
+      validateDepositForm();
+    }
+
+    function startFreshDepositSession() {
+      depositSession = null;
+      persistDepositSession();
+      document.getElementById('dep-expired-banner').classList.add('hidden');
+      if (selectedMethod) rotateAccount();
+      validateDepositForm();
+    }
+
+    function selectPaymentMethod(method) {
+      if (depositSession && !depositSession.expired && Date.now() < depositSession.expiresAt) {
+        selectedMethod = depositSession.method;
+        selectedAccount = depositSession.account;
+        renderDepositSessionBox();
+        validateDepositForm();
+        return toast('Active 15-minute deposit lock is already in progress.', 'info');
+      }
+      selectedMethod = method;
+      document.getElementById('pm-telebirr').className = method === 'Telebirr' ? 'p-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-xs font-bold text-emerald-400' : 'p-2.5 rounded-xl border border-gray-700 bg-obsidian text-xs font-bold text-gray-300';
+      document.getElementById('pm-cbe').className = method === 'CBE' ? 'p-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-xs font-bold text-emerald-400' : 'p-2.5 rounded-xl border border-gray-700 bg-obsidian text-xs font-bold text-gray-300';
+      rotateAccount();
+      validateDepositForm();
+    }
+
+    function rotateAccount() {
+      const pool = db.paymentAccounts.filter(a => a.type === selectedMethod && a.active);
+      if (!pool.length) return toast(`No active ${selectedMethod} accounts available.`, 'error');
+      let next = pool[Math.floor(Math.random() * pool.length)];
+      if (pool.length > 1 && selectedAccount && next.id === selectedAccount.id) next = pool.find(a => a.id !== selectedAccount.id) || next;
+      selectedAccount = next;
+      depositSession = { method: selectedMethod, account: next, expiresAt: Date.now() + DEPOSIT_SESSION_MS, locked: false, expired: false };
+      persistDepositSession();
+      renderDepositSessionBox();
+      updateDepositSessionTimers();
+    }
+
+    function copyDepositAccount() {
+      if (!selectedAccount) return;
+      copyText(selectedAccount.number, `${selectedMethod} copied! 15-minute lock active.`, true);
+      depositSession = { method: selectedMethod, account: selectedAccount, expiresAt: Date.now() + DEPOSIT_SESSION_MS, locked: true, expired: false };
+      persistDepositSession();
+      renderDepositSessionBox();
+      updateDepositSessionTimers();
+      validateDepositForm();
+    }
+
+    function renderDepositSessionBox() {
+      const box = document.getElementById('dep-account-box');
+      const expBanner = document.getElementById('dep-expired-banner');
+      const statusText = document.getElementById('dep-session-status');
+      if (!selectedAccount) return box.classList.add('hidden');
+      box.classList.remove('hidden');
+      document.getElementById('dep-acct-name').textContent = `${selectedMethod} • ${selectedAccount.name}`;
+      document.getElementById('dep-acct-number').textContent = selectedAccount.number;
+      const expired = depositSession && (depositSession.expired || Date.now() >= depositSession.expiresAt);
+      expBanner.classList.toggle('hidden', !expired);
+      statusText.textContent = expired ? 'Session expired. Restart to assign a fresh account.' : (depositSession && depositSession.locked ? 'Account locked for 15 minutes. Upload your receipt to enable Submit.' : 'Click Copy & Lock 15m, then upload your receipt image.');
+    }
+
+    function updateDepositSessionTimers() {
+      const hdrBtn = document.getElementById('hdr-deposit-session-btn');
+      const hdrTimer = document.getElementById('hdr-deposit-timer');
+      const cdEl = document.getElementById('dep-session-countdown');
+      if (!depositSession || isAdminOrManager()) {
+        hdrBtn.classList.add('hidden');
+        hdrBtn.classList.remove('flex');
+        return;
+      }
+      const rem = depositSession.expiresAt - Date.now();
+      if (rem <= 0) {
+        depositSession.expired = true;
+        persistDepositSession();
+        hdrBtn.classList.add('hidden');
+        hdrBtn.classList.remove('flex');
+        if (cdEl) cdEl.textContent = 'EXPIRED';
+        document.getElementById('dep-expired-banner').classList.remove('hidden');
+        validateDepositForm();
+        return;
+      }
+      const mins = String(Math.floor(rem / 60000)).padStart(2, '0');
+      const secs = String(Math.floor((rem % 60000) / 1000)).padStart(2, '0');
+      hdrBtn.classList.remove('hidden');
+      hdrBtn.classList.add('flex');
+      hdrTimer.textContent = `${mins}:${secs}`;
+      if (cdEl) cdEl.textContent = `${mins}:${secs}`;
+    }
+
+    function handleReceiptUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedReceiptDataUrl = reader.result;
+        const img = document.getElementById('dep-receipt-preview');
+        img.src = reader.result;
+        img.classList.remove('hidden');
+        document.getElementById('dep-clear-receipt').classList.remove('hidden');
+        validateDepositForm();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearReceipt() {
+      uploadedReceiptDataUrl = '';
+      document.getElementById('dep-receipt-file').value = '';
+      document.getElementById('dep-receipt-preview').classList.add('hidden');
+      document.getElementById('dep-clear-receipt').classList.add('hidden');
+      validateDepositForm();
+    }
+
+    function validateDepositForm() {
+      const amt = Number(document.getElementById('dep-amount').value) || 0;
+      const hasLockedSession = Boolean(depositSession && depositSession.locked && !depositSession.expired && Date.now() < depositSession.expiresAt);
+      document.getElementById('dep-submit-btn').disabled = !(amt >= 100 && selectedMethod && selectedAccount && hasLockedSession && uploadedReceiptDataUrl);
+    }
+
+    function submitDeposit() {
+      const user = getCurrentUser();
+      if (!user) return;
+      const amount = Number(document.getElementById('dep-amount').value) || 0;
+      const hasLockedSession = Boolean(depositSession && depositSession.locked && !depositSession.expired && Date.now() < depositSession.expiresAt);
+      if (amount < 100 || !selectedMethod || !selectedAccount || !hasLockedSession || !uploadedReceiptDataUrl) {
+        return toast('Enter amount (>=100), Copy & Lock 15m, and upload a receipt.', 'warn');
+      }
+      db.deposits.unshift({ id: Date.now(), userPhone: user.phone, userName: user.name, method: selectedMethod, account: selectedAccount.number, amount, receipt: uploadedReceiptDataUrl, status: 'Pending', date: nowTime() });
+      depositSession = null;
+      persistDepositSession();
+      selectedAccount = null;
+      document.getElementById('dep-account-box').classList.add('hidden');
+      addAudit(`Deposit submitted by ${user.name} (${user.phone}): ${fmt(amount)} via ${selectedMethod}.`);
+      addUserNotif(user, `Deposit of ${fmt(amount)} submitted and awaiting Admin approval.`);
+      document.getElementById('dep-amount').value = '';
+      clearReceipt();
+      persistDB();
+      toast('Deposit submitted! Pending Admin approval.', 'success');
+      updateAllUI();
+    }
+
+    /* VIP & Tasks */
+    function renderVipGrid() {
+      const user = getCurrentUser();
+      const bal = computeUserBalances(user);
+      document.getElementById('vip-dep-bal').textContent = fmt(bal.depositBalance);
+      document.getElementById('vip-grid').innerHTML = VIP_TIERS.map(t => {
+        const isActive = user && user.activeVip && user.activeVip.id === t.id;
+        return `
+          <div class="bg-card border ${isActive ? 'border-emerald-500' : 'border-borderDark'} rounded-2xl p-5 flex flex-col justify-between gap-4">
+            <div>
+              <span class="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300">${t.badge}</span>
+              <h3 class="text-xl font-black text-white mt-2">${t.name}</h3>
+              <div class="text-2xl font-black text-emerald-400 mt-1">${t.price.toLocaleString()} ETB</div>
+              <p class="text-xs text-gray-400 mt-2">Daily 6.6% Grab: <strong class="text-white">${fmt(t.price * 0.066)}</strong></p>
+            </div>
+            <button type="button" onclick="buyVip(${t.id})" class="w-full py-2.5 rounded-xl ${isActive ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-emerald-600 hover:bg-emerald-500 text-white'} font-bold text-xs">
+              ${isActive ? 'Active Tier' : 'Activate VIP'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function buyVip(id) {
+      const user = getCurrentUser();
+      if (!user) return;
+      const tier = VIP_TIERS.find(t => t.id === id);
+      if (!tier) return;
+      const bal = computeUserBalances(user);
+      if (bal.depositBalance < tier.price) return toast('Insufficient approved Deposit Balance.', 'warn');
+      user.activeVip = tier;
+      user.ledger.unshift({ id: 'VIP-' + Date.now().toString().slice(-4), bucket: 'deposit', type: 'vip_purchase', desc: `Activated ${tier.name}`, amount: -tier.price, status: 'Approved', date: nowTime() });
+      addAudit(`${user.name} (${user.phone}) activated ${tier.name} (${fmt(tier.price)}).`);
+      persistDB();
+      toast(`${tier.name} activated!`, 'success');
+      updateAllUI();
+    }
+
+    function performDailyGrab() {
+      const user = getCurrentUser();
+      if (!user || !user.activeVip) return toast('Activate a VIP tier first.', 'warn');
+      if (Date.now() < user.nextGrabTs) return toast('24-hour cooldown is still active.', 'warn');
+      const reward = +(user.activeVip.price * 0.066).toFixed(2);
+      user.nextGrabTs = Date.now() + GRAB_COOLDOWN_MS;
+      user.taskHistory.unshift({ time: nowTime(), vip: user.activeVip.name, reward });
+      user.ledger.unshift({ id: 'GRAB-' + Date.now().toString().slice(-4), bucket: 'withdraw', type: 'daily_grab', desc: `Daily 6.6% Grab (${user.activeVip.name})`, amount: reward, status: 'Approved', date: nowTime() });
+      addAudit(`${user.name} (${user.phone}) grabbed daily 6.6%: +${fmt(reward)}`);
+      persistDB();
+      toast(`Grabbed +${fmt(reward)}!`, 'success');
+      updateAllUI();
+    }
+
+    function updateTaskTimer() {
+      const user = getCurrentUser();
+      const btn = document.getElementById('grab-btn');
+      const label = document.getElementById('task-timer-label');
+      if (!user || !user.activeVip) { btn.disabled = true; label.textContent = 'NO VIP'; return; }
+      const rem = user.nextGrabTs - Date.now();
+      if (rem <= 0) { btn.disabled = false; label.textContent = 'READY'; return; }
+      btn.disabled = true;
+      const h = String(Math.floor(rem / 3600000)).padStart(2, '0');
+      const m = String(Math.floor((rem % 3600000) / 60000)).padStart(2, '0');
+      const s = String(Math.floor((rem % 60000) / 1000)).padStart(2, '0');
+      label.textContent = `${h}:${m}:${s}`;
+    }
+
+    /* Withdrawal Account Binding */
+    function renderBindSection() {
+      const user = getCurrentUser();
+      const badge = document.getElementById('bind-status-badge');
+      const formWrap = document.getElementById('bind-form-wrap');
+      const lockedWrap = document.getElementById('bind-locked-wrap');
+      if (user && user.boundAccount) {
+        badge.textContent = 'LOCKED';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        formWrap.classList.add('hidden');
+        lockedWrap.classList.remove('hidden');
+        document.getElementById('bind-disp-method').textContent = user.boundAccount.method;
+        document.getElementById('bind-disp-name').textContent = user.boundAccount.name;
+        document.getElementById('bind-disp-number').textContent = user.boundAccount.number;
+      } else {
+        badge.textContent = 'NOT BOUND';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        formWrap.classList.remove('hidden');
+        lockedWrap.classList.add('hidden');
+      }
+    }
+
+    function bindWithdrawalAccount() {
+      const user = getCurrentUser();
+      if (!user) return;
+      if (user.boundAccount) return toast('Your withdrawal account is already locked. Contact Manager.', 'warn');
+      const method = document.getElementById('bind-method').value;
+      const name = document.getElementById('bind-name').value.trim();
+      const number = document.getElementById('bind-number').value.trim();
+      if (!name || !number) return toast('Enter Account Holder Name and Phone/Account Number.', 'warn');
+      user.boundAccount = { method, name, number, lockedAt: nowTime() };
+      addAudit(`${user.name} (${user.phone}) bound & locked withdrawal account: ${method} ${number}`);
+      persistDB();
+      toast('Withdrawal account bound and locked!', 'success');
+      updateAllUI();
+    }
+
+    /* Qualification & Withdrawal */
+    function checkUserEligibility(user) {
+      if (!user) return false;
+      if (user.isEligible) return true;
+      const all = Object.values(db.users);
+      const l1 = all.filter(u => u.sponsorPhone === user.phone);
+      const sameTierRecruits = user.activeVip ? l1.filter(u => u.activeVip && u.activeVip.price >= user.activeVip.price).length : 0;
+      if (sameTierRecruits >= 2) return true;
+      const levels = getDownlinesByLevel(user.phone);
+      const tdi = [...levels[1], ...levels[2], ...levels[3]].reduce((s, u) => s + (u.activeVip ? u.activeVip.price : 0), 0);
+      const tdl = l1.reduce((s, u) => s + (u.activeVip ? u.activeVip.price : 0), 0);
+      const si = user.activeVip ? user.activeVip.price : 0;
+      if (tdl > 0 && (tdi - (0.066 * si * 7 + 0.10 * tdl)) > 0.67 * tdl) return true;
+      return false;
+    }
+
+    function evaluateQualification() {
+      const user = getCurrentUser();
+      const bal = computeUserBalances(user);
+      const badge = document.getElementById('home-qual-badge');
+      const hint = document.getElementById('home-qual-hint');
+      const wdBadge = document.getElementById('wd-elig-badge');
+      const wdMsg = document.getElementById('wd-elig-msg');
+      const wdBtn = document.getElementById('wd-submit-btn');
+      const amt = Number(document.getElementById('wd-amount').value) || 0;
+      const eligible = checkUserEligibility(user);
+      const hasBound = Boolean(user && user.boundAccount);
+
+      if (eligible) {
+        badge.textContent = 'ACTIVE';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-black bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        hint.textContent = 'Weekly qualification active. Withdrawals are eligible.';
+      } else {
+        badge.textContent = 'LOCKED';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-black bg-rose-500/15 text-rose-400 border border-rose-500/30';
+        hint.textContent = 'Complete weekly qualification to unlock withdrawals.';
+      }
+
+      const ok = eligible && hasBound && amt >= 100 && amt <= bal.withdrawableBalance;
+      wdBadge.textContent = eligible ? 'ELIGIBLE' : 'NOT ELIGIBLE';
+      wdBadge.className = eligible ? 'px-3 py-1 rounded-full text-xs font-black bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'px-3 py-1 rounded-full text-xs font-black bg-rose-500/15 text-rose-400 border border-rose-500/30';
+      if (!hasBound) wdMsg.textContent = 'Please bind and lock your withdrawal account above before requesting a withdrawal.';
+      else if (!eligible) wdMsg.textContent = 'Not Eligible: Complete weekly qualification to unlock withdrawals.';
+      else wdMsg.textContent = 'Eligible! Enter an amount (minimum 100 ETB) within your withdrawable balance.';
+      wdBtn.disabled = !ok;
+    }
+
+    function submitWithdrawal() {
+      const user = getCurrentUser();
+      if (!user || !user.boundAccount || !checkUserEligibility(user)) return;
+      const bal = computeUserBalances(user);
+      const amt = Number(document.getElementById('wd-amount').value) || 0;
+      if (amt < 100 || amt > bal.withdrawableBalance) return;
+      const wdId = Date.now();
+      const target = `${user.boundAccount.method} • ${user.boundAccount.number}`;
+      db.withdrawals.unshift({ id: wdId, userPhone: user.phone, userName: user.name, amount: amt, method: user.boundAccount.method, account: target, status: 'Pending', date: nowTime() });
+      addAudit(`Withdrawal requested by ${user.name} (${user.phone}): ${fmt(amt)} (pending Admin approval).`);
+      document.getElementById('wd-amount').value = '';
+      persistDB();
+      toast('Withdrawal queued for Admin approval. Balance deducts upon approval.', 'success');
+      updateAllUI();
+    }
+
+    /* Team Genealogy */
+    function getDownlinesByLevel(rootPhone) {
+      const all = Object.values(db.users);
+      const l1 = all.filter(u => u.sponsorPhone === rootPhone);
+      const l1Phones = new Set(l1.map(u => u.phone));
+      const l2 = all.filter(u => l1Phones.has(u.sponsorPhone));
+      const l2Phones = new Set(l2.map(u => u.phone));
+      const l3 = all.filter(u => l2Phones.has(u.sponsorPhone));
+      return { 1: l1, 2: l2, 3: l3 };
+    }
+
+    function renderTeam() {
+      const user = getCurrentUser();
+      const refCode = user ? user.refCode : '';
+      document.getElementById('team-ref-link').value = `${window.location.origin}${window.location.pathname}?ref=${refCode}`;
+      document.getElementById('team-rates-label').textContent = `L1 ${db.commissionConfig.l1}% • L2 ${db.commissionConfig.l2}% • L3 ${db.commissionConfig.l3}%`;
+      const levels = user ? getDownlinesByLevel(user.phone) : { 1: [], 2: [], 3: [] };
+      document.getElementById('team-tree-columns').innerHTML = [1, 2, 3].map(lvl => {
+        const list = levels[lvl] || [];
+        return `
+          <div class="bg-card border border-borderDark rounded-2xl p-4 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between border-b border-borderDark pb-2">
+              <span class="font-black text-white">Level ${lvl}</span>
+              <span class="text-emerald-400 font-mono">${list.length} members</span>
+            </div>
+            ${list.length ? list.map(m => `<div class="p-2.5 rounded-xl bg-obsidian border border-borderDark flex justify-between items-center"><div><div class="font-bold text-white">${m.name}</div><div class="text-[10px] text-gray-400">${m.activeVip ? m.activeVip.name : 'No VIP yet'}</div></div><span class="text-[10px] font-bold text-emerald-400">${m.status}</span></div>`).join('') : '<div class="text-gray-500 py-2">No members yet.</div>'}
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* Admin Actions */
+    function saveCommissionConfig() {
+      if (!isAdminOrManager()) return;
+      db.commissionConfig = {
+        l1: Number(document.getElementById('cfg-l1').value) || 0,
+        l2: Number(document.getElementById('cfg-l2').value) || 0,
+        l3: Number(document.getElementById('cfg-l3').value) || 0,
+        holdDays: Number(document.getElementById('cfg-hold').value) || 0
+      };
+      addAudit(`Updated L1-L3 rates: ${db.commissionConfig.l1}% / ${db.commissionConfig.l2}% / ${db.commissionConfig.l3}%.`);
+      persistDB();
+      toast('Commission settings saved.', 'success');
+      updateAllUI();
+    }
+
+    function distributeUnilevelCommissions(buyerPhone, depositAmount) {
+      const rates = [db.commissionConfig.l1, db.commissionConfig.l2, db.commissionConfig.l3];
+      let current = db.users[buyerPhone];
+      for (let i = 0; i < rates.length; i++) {
+        if (!current || !current.sponsorPhone) break;
+        const sponsor = db.users[current.sponsorPhone];
+        if (!sponsor) break;
+        const comm = +(depositAmount * (rates[i] / 100)).toFixed(2);
+        if (comm > 0) {
+          sponsor.ledger.unshift({ id: `COM-L${i + 1}-${Date.now().toString().slice(-3)}`, bucket: 'withdraw', type: 'commission', desc: `L${i + 1} Commission (${rates[i]}%) from ${db.users[buyerPhone].name}`, amount: comm, status: 'Approved', date: nowTime() });
+          addUserNotif(sponsor, `Earned +${fmt(comm)} Level ${i + 1} commission!`);
+        }
+        current = sponsor;
+      }
+    }
+
+    function decideDeposit(id, decision) {
+      if (!isAdminOrManager()) return;
+      const d = db.deposits.find(x => x.id === id);
+      if (!d || d.status !== 'Pending') return;
+      d.status = decision;
+      const user = db.users[d.userPhone];
+      if (decision === 'Approved' && user) {
+        user.ledger.unshift({ id: 'DEP-' + String(id).slice(-4), bucket: 'deposit', type: 'deposit', desc: `Approved Deposit (${d.method})`, amount: d.amount, status: 'Approved', date: nowTime() });
+        distributeUnilevelCommissions(d.userPhone, d.amount);
+        addUserNotif(user, `Your deposit of ${fmt(d.amount)} was approved!`);
+        addAudit(`Approved deposit ${fmt(d.amount)} for ${d.userName} (${d.userPhone}).`);
+      } else if (decision === 'Rejected' && user) {
+        addUserNotif(user, `Your deposit of ${fmt(d.amount)} was rejected.`);
+        addAudit(`Rejected deposit ${fmt(d.amount)} for ${d.userName}.`);
+      }
+      persistDB();
+      updateAllUI();
+    }
+
+    function decideWithdrawal(id, decision) {
+      if (!isAdminOrManager()) return;
+      const w = db.withdrawals.find(x => x.id === id);
+      if (!w || w.status !== 'Pending') return;
+      w.status = decision;
+      const user = db.users[w.userPhone];
+      if (decision === 'Approved') {
+        if (user) {
+          user.ledger.unshift({ id: 'WD-' + String(id).slice(-4), bucket: 'withdraw', type: 'withdrawal', desc: `Approved Withdrawal (${w.account})`, amount: -Number(w.amount), status: 'paid', referenceId: id, date: nowTime() });
+          addUserNotif(user, `Your withdrawal of ${fmt(w.amount)} was approved & deducted from Total Balance.`);
+        }
+        db.tickerItems.unshift(`${maskPhone(w.userPhone)} withdrew ${Number(w.amount).toLocaleString()} ETB via ${w.method}`);
+        addAudit(`Approved withdrawal #${id} (${fmt(w.amount)}) for ${w.userName}. Deducted from Total Balance.`);
+      } else if (user) {
+        addUserNotif(user, `Your withdrawal of ${fmt(w.amount)} was rejected. No balance was deducted.`);
+        addAudit(`Rejected withdrawal #${id} (${fmt(w.amount)}) for ${w.userName}.`);
+      }
+      persistDB();
+      updateAllUI();
+    }
+
+    function addPaymentAccount() {
+      if (!isAdminOrManager()) return;
+      const type = document.getElementById('acct-type').value;
+      const name = document.getElementById('acct-name').value.trim();
+      const number = document.getElementById('acct-number').value.trim();
+      if (!name || !number) return toast('Enter account name and number.', 'warn');
+      db.paymentAccounts.push({ id: Date.now(), type, name, number, active: true });
+      document.getElementById('acct-name').value = '';
+      document.getElementById('acct-number').value = '';
+      addAudit(`Added ${type} rotation account: ${name}`);
+      persistDB();
+      updateAllUI();
+    }
+
+    function toggleAccountActive(id) {
+      if (!isAdminOrManager()) return;
+      const a = db.paymentAccounts.find(x => x.id === id);
+      if (a) a.active = !a.active;
+      persistDB();
+      updateAllUI();
+    }
+
+    function removePaymentAccount(id) {
+      if (!isAdminOrManager()) return;
+      db.paymentAccounts = db.paymentAccounts.filter(x => x.id !== id);
+      addAudit(`Removed rotation payment account #${id}.`);
+      persistDB();
+      updateAllUI();
+    }
+
+    function runAdminSimulator() {
+      const resEl = document.getElementById('sim-result');
+      if (!resEl) return false;
+      const tdi = Number(document.getElementById('sim-tdi').value) || 0;
+      const si = Number(document.getElementById('sim-si').value) || 0;
+      const tdl = Number(document.getElementById('sim-tdl').value) || 0;
+      const peersOk = document.getElementById('sim-peers-ok').checked;
+      const lhs = tdi - (0.066 * si * 7 + 0.10 * tdl);
+      const rhs = 0.67 * tdl;
+      const pass = (lhs > rhs) || peersOk;
+      resEl.innerHTML = `LHS: <strong>${lhs.toFixed(2)}</strong> vs RHS: <strong>${rhs.toFixed(2)}</strong> • 2-Peers: <strong>${peersOk ? 'OK' : 'NO'}</strong> → <span class="${pass ? 'text-emerald-400' : 'text-rose-400'} font-black">${pass ? 'ACTIVE' : 'LOCKED'}</span>`;
+      return pass;
+    }
+
+    function applySimToSelectedUser() {
+      if (!isAdminOrManager()) return;
+      const phones = Object.keys(db.users);
+      if (!phones.length) return toast('No registered users yet.', 'warn');
+      const targetPhone = db.selectedAdminUserPhone && db.users[db.selectedAdminUserPhone] ? db.selectedAdminUserPhone : phones[0];
+      const u = db.users[targetPhone];
+      u.isEligible = runAdminSimulator();
+      addAudit(`Synced ${u.name} (${u.phone}) qualification status to ${u.isEligible ? 'ACTIVE' : 'LOCKED'}.`);
+      persistDB();
+      toast(`${u.name} set to ${u.isEligible ? 'ACTIVE' : 'LOCKED'}.`, 'success');
+      renderAdminUsers();
+    }
+
+    function selectUserForAdmin(phone) {
+      db.selectedAdminUserPhone = phone;
+      renderAdminUsers();
+      toast(`Selected ${db.users[phone].name} for simulator sync.`, 'info');
+    }
+
+    function toggleUserStatus(phone) {
+      if (!isAdminOrManager() || !db.users[phone]) return;
+      const u = db.users[phone];
+      u.status = u.status === 'Active' ? 'Suspended' : 'Active';
+      addAudit(`Updated ${u.name} (${phone}) status to ${u.status}.`);
+      persistDB();
+      renderAdminUsers();
+    }
+
+    function resetUserBoundAccount(phone) {
+      if (!isAdminOrManager() || !db.users[phone]) return;
+      const u = db.users[phone];
+      u.boundAccount = null;
+      addUserNotif(u, 'Your bound withdrawal account was reset by Manager. You may bind a new one.');
+      addAudit(`Manager unlocked/reset withdrawal account for ${u.name} (${phone}).`);
+      persistDB();
+      toast(`Reset bound account for ${u.name}.`, 'success');
+      renderAdminUsers();
+    }
+
+    function triggerClawbackDemo() {
+      if (!isAdminOrManager()) return;
+      const phones = Object.keys(db.users);
+      if (!phones.length) return toast('No registered users yet.', 'warn');
+      const u = db.users[db.selectedAdminUserPhone || phones[0]];
+      u.ledger.unshift({ id: 'CLW-' + Date.now().toString().slice(-4), bucket: 'withdraw', type: 'clawback', desc: 'Refund Clawback Adjustment', amount: -100, status: 'Applied', date: nowTime() });
+      addAudit(`Applied refund clawback (-100 ETB) to ${u.name}.`);
+      persistDB();
+      toast(`Clawback applied to ${u.name}.`, 'warn');
+      updateAllUI();
+    }
+
+    /* Tickets */
+    function createTicket() {
+      const user = getCurrentUser();
+      if (!user) return;
+      const subject = document.getElementById('ticket-subject').value.trim();
+      const msg = document.getElementById('ticket-msg').value.trim();
+      if (!subject || !msg) return toast('Fill subject and message.', 'warn');
+      db.tickets.unshift({ id: Date.now(), userPhone: user.phone, userName: user.name, subject, msg, reply: '', status: 'Open' });
+      document.getElementById('ticket-subject').value = '';
+      document.getElementById('ticket-msg').value = '';
+      persistDB();
+      toast('Ticket sent to Manager.', 'success');
+      renderUserTickets();
+      renderAdminTickets();
+    }
+
+    function replyTicket(id) {
+      if (!isAdminOrManager()) return;
+      const input = document.getElementById('treply-' + id);
+      const t = db.tickets.find(x => x.id === id);
+      if (!t || !input) return;
+      t.reply = input.value.trim();
+      t.status = 'Answered';
+      addAudit(`Replied to ticket #${id} (${t.userName}).`);
+      persistDB();
+      toast('Reply saved.', 'success');
+      renderAdminTickets();
+    }
+
+    function renderUserTickets() {
+      const user = getCurrentUser();
+      const list = user ? db.tickets.filter(t => t.userPhone === user.phone) : [];
+      document.getElementById('user-tickets-list').innerHTML = list.length ? list.map(t => `<div class="py-2.5 space-y-1"><div class="flex justify-between font-bold text-white"><span>${t.subject}</span><span class="text-emerald-400">${t.status}</span></div><div class="text-gray-400">${t.msg}</div>${t.reply ? `<div class="text-amber-300">Manager: ${t.reply}</div>` : ''}</div>`).join('') : '<div class="text-gray-500 py-2">No tickets yet.</div>';
+    }
+
+    function renderAdminTickets() {
+      const el = document.getElementById('admin-tickets-list');
+      if (!el) return;
+      el.innerHTML = db.tickets.length ? db.tickets.map(t => `<div class="p-3 rounded-xl bg-obsidian border border-borderDark space-y-2"><div class="flex justify-between font-bold text-white"><span>${t.userName} (${t.userPhone}) — ${t.subject}</span><span class="text-amber-400">${t.status}</span></div><div class="text-gray-400">${t.msg}</div><div class="flex gap-2"><input id="treply-${t.id}" value="${t.reply || ''}" placeholder="Write reply..." class="flex-1 bg-card border border-gray-700 rounded-lg px-2.5 py-1.5 text-white" /><button type="button" onclick="replyTicket(${t.id})" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">Reply</button></div></div>`).join('') : '<div class="text-gray-500 py-2">No support tickets.</div>';
+    }
+
+    function renderAdminAccounts() {
+      const el = document.getElementById('admin-accounts-list');
+      if (!el) return;
+      el.innerHTML = db.paymentAccounts.map(a => `<div class="py-2.5 flex items-center justify-between gap-2"><div><strong class="text-white">${a.type}</strong> • ${a.name} <span class="font-mono text-emerald-400">${a.number}</span></div><div class="flex gap-1.5"><button type="button" onclick="toggleAccountActive(${a.id})" class="px-2.5 py-1 rounded-lg ${a.active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-gray-800 text-gray-400'} font-bold">${a.active ? 'Active' : 'Paused'}</button><button type="button" onclick="removePaymentAccount(${a.id})" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 font-bold">✕</button></div></div>`).join('');
+    }
+
+    function renderAdminUsers() {
+      const listEl = document.getElementById('admin-users-list');
+      if (!listEl) return;
+      const users = Object.values(db.users);
+      if (!users.length) { listEl.innerHTML = '<div class="py-4 text-gray-500">No users registered yet.</div>'; return; }
+      listEl.innerHTML = users.map(u => {
+        const isSel = db.selectedAdminUserPhone === u.phone;
+        const boundText = u.boundAccount ? `${u.boundAccount.method}: ${u.boundAccount.number}` : 'Not bound';
+        return `<div class="py-3 flex flex-wrap items-center justify-between gap-3 ${isSel ? 'bg-indigo-500/10 px-2 rounded-xl' : ''}"><div class="space-y-0.5"><div><strong class="text-white">${u.name}</strong><span class="text-gray-400 font-mono ml-1">${u.phone}</span><span class="ml-2 px-2 py-0.5 rounded text-[10px] font-bold ${u.isEligible ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${u.isEligible ? 'ACTIVE' : 'LOCKED'}</span></div><div class="text-[11px] text-gray-400">VIP: ${u.activeVip ? u.activeVip.name : 'None'} • Bound: <span class="text-indigo-300 font-mono">${boundText}</span></div></div><div class="flex flex-wrap gap-2"><button type="button" onclick="selectUserForAdmin('${u.phone}')" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 font-bold">Select</button><button type="button" onclick="resetUserBoundAccount('${u.phone}')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 font-bold">Unlock Account</button><button type="button" onclick="toggleUserStatus('${u.phone}')" class="px-2.5 py-1 rounded-lg font-bold ${u.status === 'Active' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}">${u.status}</button></div></div>`;
+      }).join('');
+    }
+
+    function renderAdminApprovals() {
+      const el = document.getElementById('admin-approvals-list');
+      if (!el) return;
+      const pendingDeps = db.deposits.filter(d => d.status === 'Pending');
+      const pendingWds = db.withdrawals.filter(w => w.status === 'Pending');
+      document.getElementById('admin-pending-count').textContent = pendingDeps.length + pendingWds.length;
+      document.getElementById('admin-paid-out').textContent = fmt(computeTotalPaidOut());
+      const rows = [
+        ...pendingDeps.map(d => `<div class="py-3 flex flex-wrap items-center justify-between gap-3"><div><span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold mr-1">DEPOSIT</span><strong class="text-white">${d.userName}</strong> (${d.userPhone}) • ${fmt(d.amount)} (${d.method} → ${d.account})<button type="button" onclick="openReceiptModal('${d.receipt || ''}')" class="ml-2 text-amber-400 underline">View Receipt</button></div><div class="flex gap-2"><button type="button" onclick="decideDeposit(${d.id}, 'Approved')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">Approve</button><button type="button" onclick="decideDeposit(${d.id}, 'Rejected')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold">Reject</button></div></div>`),
+        ...pendingWds.map(w => `<div class="py-3 flex flex-wrap items-center justify-between gap-3"><div><span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 font-bold mr-1">WITHDRAW</span><strong class="text-white">${w.userName}</strong> (${w.userPhone}) • ${fmt(w.amount)} (→ ${w.account})</div><div class="flex gap-2"><button type="button" onclick="decideWithdrawal(${w.id}, 'Approved')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">Approve</button><button type="button" onclick="decideWithdrawal(${w.id}, 'Rejected')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold">Reject</button></div></div>`)
+      ];
+      el.innerHTML = rows.length ? rows.join('') : '<div class="py-4 text-gray-500">No pending approvals.</div>';
+    }
+
+    function renderTicker() {
+      const items = [...db.tickerItems, ...db.tickerItems];
+      document.getElementById('payout-ticker-track').innerHTML = items.map(text => `<span class="inline-flex items-center gap-2 shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>${text}</span></span>`).join('');
+    }
+
+    function updateAllUI() {
+      syncRoleAccessUI();
+      const user = getCurrentUser();
+      const bal = computeUserBalances(user);
+
+      if (isAdminOrManager()) {
+        const rec = db.staffRecords[db.currentSession.phone];
+        document.getElementById('hdr-avatar').textContent = 'AD';
+        document.getElementById('hdr-username').textContent = rec ? rec.label : 'Staff';
+        document.getElementById('hdr-role-label').textContent = db.currentSession.role.toUpperCase();
+        const cfgL1 = document.getElementById('cfg-l1');
+        if (cfgL1) {
+          cfgL1.value = db.commissionConfig.l1;
+          document.getElementById('cfg-l2').value = db.commissionConfig.l2;
+          document.getElementById('cfg-l3').value = db.commissionConfig.l3;
+          document.getElementById('cfg-hold').value = db.commissionConfig.holdDays;
+        }
+        const auditEl = document.getElementById('admin-audit-list');
+        if (auditEl) auditEl.innerHTML = db.audits.map(a => `<div class="py-2"><span class="text-gray-500 font-mono mr-2">${a.time}</span><span class="text-gray-300">${a.text}</span></div>`).join('');
+        renderAdminStaffCodes();
+        renderAdminInviteLinks();
+        renderAdminAccounts();
+        renderAdminApprovals();
+        renderAdminUsers();
+        renderAdminTickets();
+        runAdminSimulator();
+        return;
+      }
+
+      document.getElementById('hdr-avatar').textContent = user ? user.initials : 'U';
+      document.getElementById('hdr-username').textContent = user ? user.name : 'User';
+      document.getElementById('hdr-role-label').textContent = 'USER';
+      document.getElementById('home-greeting-name').textContent = user ? user.name : 'User';
+
+      document.getElementById('kpi-total-balance').textContent = fmt(bal.totalBalance);
+      document.getElementById('kpi-grab-earnings').textContent = fmt(bal.grabEarnings);
+      document.getElementById('kpi-comm-earnings').textContent = fmt(bal.commissionEarnings);
+      document.getElementById('kpi-deposit-bal').textContent = fmt(bal.depositBalance);
+      document.getElementById('kpi-withdrawn-bal').textContent = fmt(bal.withdrawnTotal);
+      document.getElementById('kpi-vip-tier').textContent = user && user.activeVip ? `Active VIP: ${user.activeVip.name}` : 'Active VIP: None';
+      document.getElementById('kpi-vip-daily').textContent = user && user.activeVip ? `Daily 6.6%: ${fmt(user.activeVip.price * 0.066)}` : 'Approved deposits − VIP';
+
+      document.getElementById('wallet-total-balance').textContent = fmt(bal.totalBalance);
+      document.getElementById('wallet-grab-earnings').textContent = fmt(bal.grabEarnings);
+      document.getElementById('wallet-comm-earnings').textContent = fmt(bal.commissionEarnings);
+      document.getElementById('wallet-deposit-bal').textContent = fmt(bal.depositBalance);
+      document.getElementById('wallet-withdrawn-bal').textContent = fmt(bal.withdrawnTotal);
+      document.getElementById('wd-avail-display').textContent = fmt(bal.withdrawableBalance);
+
+      document.getElementById('task-vip-label').textContent = user && user.activeVip ? `${user.activeVip.name} (${user.activeVip.price} ETB)` : 'None';
+      document.getElementById('task-reward-label').textContent = user && user.activeVip ? fmt(user.activeVip.price * 0.066) : '0.00 ETB';
+
+      document.getElementById('task-history-list').innerHTML = user && user.taskHistory.length ? user.taskHistory.map(h => `<div class="py-2.5 flex justify-between"><span class="text-gray-300">${h.time} • ${h.vip}</span><span class="text-emerald-400 font-mono font-bold">+${fmt(h.reward)}</span></div>`).join('') : '<div class="py-4 text-gray-500">No grabs completed yet.</div>';
+      document.getElementById('ledger-list').innerHTML = user && user.ledger.length ? user.ledger.map(l => `<div class="py-3 flex items-center justify-between gap-2"><div><strong class="text-white">${l.id}</strong> • <span class="text-gray-400">${l.desc}</span> <span class="text-[10px] uppercase text-gray-500">[${l.type}]</span></div><div class="font-mono font-bold ${l.amount < 0 ? 'text-rose-400' : 'text-emerald-400'}">${l.amount ? (l.amount > 0 ? '+' : '') + fmt(l.amount) : l.status}</div></div>`).join('') : '<div class="py-4 text-gray-500">No ledger entries yet.</div>';
+
+      const notifs = user && user.notifs ? user.notifs : [];
+      document.getElementById('notif-list').innerHTML = notifs.length ? notifs.map(n => `<li class="px-4 py-2.5 text-gray-300">${n}</li>`).join('') : '<li class="px-4 py-2.5 text-gray-500">No notifications.</li>';
+
+      renderTicker();
+      renderVipGrid();
+      renderTeam();
+      renderBindSection();
+      renderDepositSessionBox();
+      updateDepositSessionTimers();
+      updateTaskTimer();
+      evaluateQualification();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      hydrateDB();
+      hydrateDepositSession();
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const ref = params.get('ref');
+        const adminInvite = params.get('admin_invite');
+        if (ref) {
+          document.getElementById('gate-reg-ref').value = ref;
+          setGateMode('register');
+        }
+        if (adminInvite) {
+          activeInviteToken = adminInvite.trim().toUpperCase();
+          openStaffPanel('create');
+        } else if (params.get('admin') === '1') {
+          openStaffPanel('create');
+        }
+      } catch (e) {}
+
+      syncAuthGateUI();
+      updateAllUI();
+
+      if (db.currentSession && !isAdminOrManager() && depositSession && !depositSession.expired && Date.now() < depositSession.expiresAt) {
+        resumeDepositSession();
+      }
+
+      setInterval(() => {
+        updateTaskTimer();
+        updateDepositSessionTimers();
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
